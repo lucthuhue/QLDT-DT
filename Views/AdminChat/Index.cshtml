@@ -1,0 +1,184 @@
+@model List<QLDT_DT.Models.ChatMessage>
+@using QLDT_DT.Controllers
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Hộp Thoại Chat Trực Tiếp Với Khách Hàng";
+    var conversations = ViewBag.Conversations as List<AdminChatController.ConversationSummaryDto> ?? new();
+    string? selectedKey = ViewBag.SelectedSessionKey as string;
+    var activeConv = conversations.FirstOrDefault(c => c.SessionKey == selectedKey);
+    bool isWithinHours = ViewBag.IsWithinHours is bool w && w;
+    string workingHours = ViewBag.WorkingHours as string ?? "08:00 - 21:30";
+    string currentTime = ViewBag.CurrentTime as string ?? DateTime.Now.ToString("HH:mm");
+}
+
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white" style="min-height: 580px;">
+    <div class="row g-0 h-100" style="min-height: 580px;">
+        <!-- Danh sách hội thoại khách hàng -->
+        <div class="col-md-4 border-end bg-light d-flex flex-column">
+            <div class="p-3 border-bottom bg-white d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold text-dark mb-0"><i class="bi bi-chat-heart-fill text-primary me-2"></i> Khách Đang Nhắn (@conversations.Count)</h6>
+                <a asp-action="Index" asp-route-sessionKey="@selectedKey" class="btn btn-outline-secondary btn-sm rounded-pill px-2" title="Làm mới">
+                    <i class="bi bi-arrow-clockwise"></i>
+                </a>
+            </div>
+            <div class="px-3 py-2 border-bottom @(isWithinHours ? "bg-success-subtle text-success" : "bg-warning-subtle text-warning-emphasis") small fw-semibold">
+                <i class="bi @(isWithinHours ? "bi-clock-history" : "bi-moon-stars-fill") me-1"></i>
+                Giờ trực quầy: <strong>@workingHours</strong> (@currentTime — @(isWithinHours ? "Đang trực" : "Ngoài giờ"))
+            </div>
+            <div class="overflow-auto flex-grow-1">
+                @if (!conversations.Any())
+                {
+                    <div class="p-4 text-center text-secondary small">
+                        <i class="bi bi-chat-dots fs-2 d-block mb-2 opacity-50"></i>
+                        Chưa có khách hàng nào gửi tin nhắn.
+                    </div>
+                }
+                else
+                {
+                    foreach (var c in conversations)
+                    {
+                        bool isActive = c.SessionKey == selectedKey;
+                        <a asp-action="Index" asp-route-sessionKey="@c.SessionKey"
+                           class="d-block text-decoration-none p-3 border-bottom @(isActive ? "bg-primary-subtle border-start border-4 border-primary" : "bg-white")">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="fw-bold text-dark small">@c.CustomerName</span>
+                                @if (c.UnreadCount > 0)
+                                {
+                                    <span class="badge bg-danger rounded-pill">@c.UnreadCount mới</span>
+                                }
+                                else
+                                {
+                                    <span class="text-secondary" style="font-size: 0.7rem;">@c.LastTime.ToLocalTime().ToString("HH:mm")</span>
+                                }
+                            </div>
+                            @if (!string.IsNullOrEmpty(c.CustomerPhone))
+                            {
+                                <div class="text-primary small mb-1" style="font-size: 0.72rem;"><i class="bi bi-telephone me-1"></i> @c.CustomerPhone</div>
+                            }
+                            <div class="text-secondary text-truncate small" style="font-size: 0.78rem;">@c.LastMessage</div>
+                        </a>
+                    }
+                }
+            </div>
+        </div>
+
+        <!-- Khung chat trả lời -->
+        <div class="col-md-8 d-flex flex-column bg-white">
+            @if (string.IsNullOrEmpty(selectedKey))
+            {
+                <div class="flex-grow-1 d-flex flex-column align-items-center justify-content-center text-secondary p-4">
+                    <i class="bi bi-chat-square-heart fs-1 text-primary opacity-50 mb-2"></i>
+                    <h6 class="fw-bold text-dark">Chọn một hội thoại bên trái để trả lời khách hàng</h6>
+                    <p class="small mb-0">Khách hàng có thể nhắn trực tiếp cho nhân viên trong khung giờ làm việc <strong>@workingHours</strong> hàng ngày.</p>
+                </div>
+            }
+            else
+            {
+                <div class="p-3 border-bottom bg-light d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div>
+                        <div class="fw-bold text-dark">@(activeConv?.CustomerName ?? "Khách TechCare")</div>
+                        <div class="small text-secondary">
+                            SĐT: <strong>@(activeConv?.CustomerPhone ?? "Chưa cung cấp")</strong> | Mã hội thoại: <code>@selectedKey</code>
+                        </div>
+                    </div>
+                    <span class="badge @(isWithinHours ? "bg-success-subtle text-success border" : "bg-secondary-subtle text-secondary border") px-3 py-2 rounded-pill">
+                        🕒 Ca trực cố định: @workingHours @(isWithinHours ? "(Đang làm việc)" : "(Ngoài giờ)")
+                    </span>
+                </div>
+
+                <div id="staffChatMessages" class="flex-grow-1 p-3 overflow-auto d-flex flex-column gap-2" style="background: #f8fafc; max-height: 440px;">
+                    @foreach (var m in Model)
+                    {
+                        bool isStaff = m.SenderRole != "Customer";
+                        <div class="d-flex flex-column @(isStaff ? "align-items-end" : "align-items-start")">
+                            <div class="small text-secondary mb-1" style="font-size: 0.7rem;">
+                                <strong>@m.SenderName</strong> • @m.CreatedAt.ToLocalTime().ToString("HH:mm")
+                            </div>
+                            <div class="px-3 py-2 rounded-4 small shadow-sm @(isStaff ? "bg-primary text-white" : "bg-white border text-dark")" style="max-width: 78%;">
+                                @m.Message
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <form id="staffReplyForm" class="p-3 border-top bg-white d-flex gap-2">
+                    <input type="text" id="staffReplyInput" class="form-control rounded-pill px-4" placeholder="Nhập câu trả lời gửi lại cho khách hàng..." autocomplete="off" required />
+                    <button type="submit" id="staffReplyBtn" class="btn btn-primary rounded-pill px-4 fw-bold text-nowrap">
+                        <i class="bi bi-send-fill me-1"></i> Gửi trả lời
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(selectedKey))
+{
+    <script>
+        (function () {
+            const sessionKey = '@Html.Raw(selectedKey)';
+            const box = document.getElementById('staffChatMessages');
+            const form = document.getElementById('staffReplyForm');
+            const input = document.getElementById('staffReplyInput');
+
+            function scrollBottom() {
+                if (box) box.scrollTop = box.scrollHeight;
+            }
+            scrollBottom();
+
+            function renderMessages(list) {
+                if (!box || !Array.isArray(list)) return;
+                box.innerHTML = '';
+                list.forEach(m => {
+                    const isStaff = m.senderRole !== 'Customer';
+                    const wrap = document.createElement('div');
+                    wrap.className = 'd-flex flex-column ' + (isStaff ? 'align-items-end' : 'align-items-start');
+
+                    const meta = document.createElement('div');
+                    meta.className = 'small text-secondary mb-1';
+                    meta.style.fontSize = '0.7rem';
+                    meta.innerHTML = `<strong>${escapeHtml(m.senderName)}</strong> • ${escapeHtml(m.time)}`;
+
+                    const bubble = document.createElement('div');
+                    bubble.className = 'px-3 py-2 rounded-4 small shadow-sm ' + (isStaff ? 'bg-primary text-white' : 'bg-white border text-dark');
+                    bubble.style.maxWidth = '78%';
+                    bubble.textContent = m.message;
+
+                    wrap.appendChild(meta);
+                    wrap.appendChild(bubble);
+                    box.appendChild(wrap);
+                });
+                scrollBottom();
+            }
+
+            function escapeHtml(str) {
+                return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+            }
+
+            async function pollMessages() {
+                try {
+                    const res = await fetch('/AdminChat/MessagesJson?sessionKey=' + encodeURIComponent(sessionKey));
+                    const data = await res.json();
+                    renderMessages(data.messages);
+                } catch { }
+            }
+
+            if (form) {
+                form.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const text = (input.value || '').trim();
+                    if (!text) return;
+                    input.value = '';
+                    await fetch('/AdminChat/Reply', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ sessionKey: sessionKey, message: text })
+                    });
+                    await pollMessages();
+                });
+            }
+
+            setInterval(pollMessages, 3000);
+        })();
+    </script>
+}

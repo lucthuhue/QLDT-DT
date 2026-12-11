@@ -1,0 +1,126 @@
+@model List<QLDT_DT.Models.Product>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Quản Lý Danh Mục Sản Phẩm & Thiết Bị";
+    var categories = ViewBag.Categories as List<QLDT_DT.Models.Category> ?? new List<QLDT_DT.Models.Category>();
+    var brands = ViewBag.Brands as List<QLDT_DT.Models.Brand> ?? new List<QLDT_DT.Models.Brand>();
+    int? selectedCat = ViewBag.SelectedCategoryId;
+    int? selectedBrand = ViewBag.SelectedBrandId;
+    string? search = ViewBag.SearchTerm;
+    bool isAdmin = User.IsInRole("Admin");
+}
+
+<div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h5 class="fw-bold text-dark mb-1"><i class="bi bi-phone-fill text-primary me-2"></i> Danh Sách Sản Phẩm (@Model.Count)</h5>
+            <p class="text-secondary small mb-0">Quản lý giá bán, thông số phần cứng, SKU và trạng thái tồn kho chuẩn TechCare</p>
+        </div>
+        @if (isAdmin)
+        {
+            <div class="d-flex gap-2 flex-wrap">
+                <a asp-action="CrawlTgdd" class="btn btn-warning text-dark rounded-pill px-3 fw-bold">
+                    <i class="bi bi-cloud-download-fill me-1"></i> Cào Dữ Liệu TGDĐ (360°)
+                </a>
+                <a asp-action="Create" class="btn btn-primary rounded-pill px-3 fw-bold">
+                    <i class="bi bi-plus-circle me-1"></i> Thêm Sản Phẩm Mới
+                </a>
+            </div>
+        }
+        else
+        {
+        }
+    </div>
+
+    <!-- Filter form -->
+    <form asp-action="Index" method="get" class="row g-2 mb-3">
+        <div class="col-md-4">
+            <input type="text" name="search" value="@search" class="form-control form-control-sm rounded-pill px-3" placeholder="Tìm theo tên hoặc mã SKU..." />
+        </div>
+        <div class="col-md-3">
+            <select name="categoryId" class="form-select form-select-sm rounded-pill" onchange="this.form.submit()">
+                <option value="">-- Tất cả danh mục --</option>
+                @foreach (var c in categories)
+                {
+                    <option value="@c.Id" selected="@(selectedCat == c.Id)">@c.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <select name="brandId" class="form-select form-select-sm rounded-pill" onchange="this.form.submit()">
+                <option value="">-- Tất cả thương hiệu --</option>
+                @foreach (var b in brands)
+                {
+                    <option value="@b.Id" selected="@(selectedBrand == b.Id)">@b.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-outline-primary btn-sm w-100 rounded-pill">Lọc</button>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th style="width: 60px;">Hình</th>
+                    <th>Tên thiết bị & SKU</th>
+                    <th>Danh mục</th>
+                    @if (isAdmin)
+                    {
+                        <th>Giá vốn</th>
+                    }
+                    <th>Giá bán niêm yết</th>
+                    <th>Tồn kho</th>
+                    <th>Bảo hành</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end" style="width: 120px;">Hành động</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model)
+                {
+                    <tr>
+                        <td>
+                            <img src="@p.ImageUrl" style="width: 44px; height: 44px; object-fit: contain;" class="border rounded p-1 bg-white" onerror="this.onerror=null;this.src='/images/products/placeholder-phone.svg';" />
+                        </td>
+                        <td>
+                            <div class="fw-bold text-dark">@p.Name</div>
+                            <div class="text-secondary" style="font-size: 0.725rem;">SKU: <code>@p.SKU</code> | Màu: @p.Color</div>
+                        </td>
+                        <td><span class="badge bg-light text-dark border">@p.Category?.Name</span></td>
+                        @if (isAdmin)
+                        {
+                            <td class="text-secondary price-display">@p.CostPrice.ToString("N0") ₫</td>
+                        }
+                        <td class="fw-bold text-danger price-display">@p.SalePrice.ToString("N0") ₫</td>
+                        <td>
+                            <span class="badge @(p.StockQuantity <= 5 ? "bg-danger" : "bg-success-subtle text-success border")">
+                                @p.StockQuantity máy
+                            </span>
+                        </td>
+                        <td>@p.WarrantyMonths tháng</td>
+                        <td>
+                            @if (p.IsActive)
+                            {
+                                <span class="badge bg-success-subtle text-success">Đang bán</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary-subtle text-secondary">Ngừng bán</span>
+                            }
+                        </td>
+                        <td class="text-end">
+                            <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-outline-primary btn-sm rounded-circle px-2" title="Chỉnh sửa"><i class="bi bi-pencil"></i></a>
+                            @if (isAdmin)
+                            {
+                                <a asp-action="Delete" asp-route-id="@p.Id" class="btn btn-outline-danger btn-sm rounded-circle px-2" title="Xác nhận xóa"><i class="bi bi-trash"></i></a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

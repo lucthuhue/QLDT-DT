@@ -1,0 +1,108 @@
+@model QLDT_DT.Models.Order
+@{
+    ViewData["Title"] = "Đặt hàng thành công - Mã đơn " + Model.OrderCode;
+    var qrUrl = $"https://api.vietqr.io/image/970422-0988888888-qRPX29Q.jpg?accountName=TECHCARE%20VIETNAM&amount={(long)Model.FinalAmount}&addInfo={Model.OrderCode}";
+    var loyaltyClaimUrl = Url.Action("ClaimOrderPoints", "Game", new { orderCode = Model.OrderCode }, Context.Request.Scheme) ?? $"/Game/ClaimOrderPoints?orderCode={Model.OrderCode}";
+    var loyaltyQrImg = $"https://api.qrserver.com/v1/create-qr-code/?size=160x160&data={Uri.EscapeDataString(loyaltyClaimUrl)}";
+}
+
+<div class="container py-5 text-center">
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 p-5 bg-white">
+                <div class="text-success mb-3">
+                    <i class="bi bi-check-circle-fill" style="font-size: 4rem;"></i>
+                </div>
+                <h3 class="fw-bold text-dark mb-2">ĐẶT HÀNG THÀNH CÔNG!</h3>
+                <p class="text-secondary mb-4">
+                    Cảm ơn quý khách <strong>@Model.CustomerName</strong> đã tin chọn hệ thống công nghệ <strong>TechCare</strong>. Chúng tôi đã tiếp nhận đơn hàng của quý khách.
+                </p>
+
+                <div class="bg-light p-4 rounded-4 text-start mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                        <span class="text-secondary small">Mã tra cứu đơn hàng:</span>
+                        <span class="fw-bold text-primary fs-5">@Model.OrderCode</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-secondary small">Số điện thoại nhận hàng:</span>
+                        <span class="fw-bold text-dark">@Model.CustomerPhone</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-secondary small">Địa chỉ nhận hàng:</span>
+                        <span class="text-dark small text-end" style="max-width: 60%;">@Model.ShippingAddress</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-secondary small">Phương thức thanh toán:</span>
+                        <span class="fw-bold text-dark">@Model.PaymentMethod</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-secondary small">Mã bảo hành điện tử:</span>
+                        <a asp-controller="Home" asp-action="WarrantyCheck" asp-route-query="@Model.WarrantyCode" class="fw-bold text-success text-decoration-none">@(Model.WarrantyCode ?? ("BH-" + Model.OrderCode)) <i class="bi bi-box-arrow-up-right small"></i></a>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-secondary small">Phí vận chuyển (@Model.DistanceKm.ToString("0.#") km):</span>
+                        <span class="fw-bold @(Model.ShippingFee == 0 ? "text-success" : "text-dark")">@(Model.ShippingFee == 0 ? "Miễn phí" : Model.ShippingFee.ToString("N0") + " ₫")</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-secondary small">Thuế VAT (10% sau trừ Voucher):</span>
+                        <span class="fw-semibold text-dark">@Model.VatAmount.ToString("N0") ₫</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-secondary small">Trạng thái xác thực &amp; kho:</span>
+                        <span class="badge @(Model.IsStockDeducted ? "bg-success" : "bg-warning text-dark")">
+                            @(Model.IsStockDeducted ? "Đã xác thực & trừ kho" : "Chờ nhân viên xác nhận đơn để trừ kho")
+                        </span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                        <span class="fw-bold text-dark">Tổng số tiền cần thanh toán:</span>
+                        <span class="fs-4 fw-bold text-danger price-display">@Model.FinalAmount.ToString("N0") <span class="currency-vnd">₫</span></span>
+                    </div>
+                </div>
+
+                <!-- QR Tích Điểm & Săn Mã Giảm Giá -->
+                <div class="card border-warning p-3 rounded-4 mb-4 bg-warning-subtle text-start">
+                    <div class="row align-items-center g-3">
+                        <div class="col-sm-4 text-center">
+                            <img src="@loyaltyQrImg" alt="QR Tích điểm TechCare" class="img-fluid rounded-3 bg-white p-2 border shadow-sm" style="max-height: 130px;" />
+                        </div>
+                        <div class="col-sm-8 small">
+                            <h6 class="fw-bold text-dark mb-1"><i class="bi bi-qr-code-scan text-danger me-1"></i> Quét QR Tích +@Model.RewardPoints Điểm &amp; Chơi Game Săn Voucher!</h6>
+                            <p class="text-secondary mb-2">Quét mã QR hoặc bấm nút bên dưới để nhận ngay điểm thưởng vào tài khoản và đổi mã giảm giá tại Mini-Game TechCare.</p>
+                            <a asp-controller="Game" asp-action="ClaimOrderPoints" asp-route-orderCode="@Model.OrderCode" class="btn btn-warning btn-sm rounded-pill fw-bold text-dark px-3">
+                                <i class="bi bi-controller me-1"></i> Nhận +@Model.RewardPoints Điểm &amp; Chơi Game
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                @if (Model.PaymentMethod == "Transfer")
+                {
+                    <div class="card border-primary p-4 rounded-4 mb-4 bg-primary-subtle text-start">
+                        <h6 class="fw-bold text-primary mb-2"><i class="bi bi-qr-code me-1"></i> Quét Mã VietQR Chuyển Khoản Nhanh:</h6>
+                        <div class="row align-items-center g-3">
+                            <div class="col-sm-5 text-center">
+                                <img src="@qrUrl" alt="VietQR TechCare" class="img-fluid rounded-3 shadow-sm bg-white p-2" style="max-height: 180px;" />
+                            </div>
+                            <div class="col-sm-7 small">
+                                <p class="mb-1"><strong>Ngân hàng:</strong> MB Bank (Quân Đội)</p>
+                                <p class="mb-1"><strong>Số tài khoản:</strong> <code>0988888888</code></p>
+                                <p class="mb-1"><strong>Chủ tài khoản:</strong> TECHCARE VIETNAM</p>
+                                <p class="mb-1"><strong>Số tiền:</strong> <span class="text-danger fw-bold">@Model.FinalAmount.ToString("N0") ₫</span></p>
+                                <p class="mb-0"><strong>Nội dung CK:</strong> <code class="bg-white p-1 rounded">@Model.OrderCode</code></p>
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                <div class="d-flex justify-content-center gap-3">
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-primary rounded-pill px-4 py-2 fw-semibold">
+                        <i class="bi bi-house-door me-1"></i> Về Trang Chủ TechCare
+                    </a>
+                    <a asp-controller="Account" asp-action="Profile" class="btn btn-outline-secondary rounded-pill px-4 py-2">
+                        Xem lịch sử đơn hàng
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

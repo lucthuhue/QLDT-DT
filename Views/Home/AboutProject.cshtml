@@ -1,0 +1,338 @@
+@{
+    ViewData["Title"] = "Báo Cáo Đồ Án Môn Học - Hệ Thống TechCare";
+}
+
+<div class="container py-4">
+    <!-- Header Banner Đồ Án -->
+    <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 text-white mb-4 position-relative overflow-hidden" 
+         style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #0284c7 100%);">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <span class="badge bg-warning text-dark px-3 py-2 rounded-pill fw-bold text-uppercase mb-3">
+                    <i class="bi bi-mortarboard-fill me-1"></i> Báo Cáo Đồ Án Môn Học: Web App Dev Tech
+                </span>
+                <h2 class="display-6 fw-bold mb-2">HỆ THỐNG QUẢN LÝ BÁN LẺ & TRUNG TÂM SỬA CHỮA THIẾT BỊ DI ĐỘNG TECHCARE</h2>
+                <p class="lead text-light opacity-90 mb-4">
+                    Đồ án môn học <strong>Web App Dev Tech</strong> (Web Application Development Technology). Xây dựng trên nền tảng <strong>ASP.NET Core .NET 10.0 MVC</strong>, Cơ sở dữ liệu <strong>Microsoft SQL Server</strong> và xác thực đa quyền <strong>Cookie & Claims-based Authorization</strong>.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="#tai-khoan-demo" class="btn btn-warning text-dark fw-bold rounded-pill px-4">
+                        <i class="bi bi-key-fill me-1"></i> Tài Khoản Chấm Điểm
+                    </a>
+                    <a href="#chuc-nang" class="btn btn-outline-light rounded-pill px-4">
+                        <i class="bi bi-list-check me-1"></i> Ma Trận Chức Năng
+                    </a>
+                    <a href="#cau-hoi-van-dap" class="btn btn-outline-info rounded-pill px-4">
+                        <i class="bi bi-question-circle-fill me-1"></i> Hỏi & Đáp Vấn Đáp
+                    </a>
+                    <a asp-controller="Home" asp-action="DownloadProjectGuide" class="btn btn-outline-warning rounded-pill px-4">
+                        <i class="bi bi-file-earmark-arrow-down-fill me-1"></i> Tải Báo Cáo (.MD)
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-4 text-center mt-4 mt-lg-0">
+                <div class="bg-white p-3 rounded-4 shadow d-inline-block text-dark">
+                    <img src="~/images/logo.png" alt="TechCare Logo" style="width: 140px; height: 140px; object-fit: contain;" onerror="this.onerror=null;this.src='/images/logo.jpg';" />
+                    <div class="fw-bold mt-2 text-primary fs-5">TechCare Vietnam</div>
+                    <div class="small text-secondary">Đồ án tốt nghiệp / Bài tập lớn</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thông Tin Sinh Viên & Giảng Viên Hướng Dẫn -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                <div class="d-flex align-items-center gap-3 mb-3 pb-3 border-bottom">
+                    <div class="bg-primary-subtle text-primary p-3 rounded-circle fs-3">
+                        <i class="bi bi-people-fill"></i>
+                    </div>
+                    <div>
+                        <h5 class="fw-bold text-dark mb-0">Sinh Viên Thực Hiện Đề Tài</h5>
+                        <p class="small text-secondary mb-0">Khoa Công Nghệ Thông Tin - Chuyên ngành Kỹ thuật Phần mềm</p>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-borderless table-sm small align-middle mb-0">
+                        <tbody>
+                            <tr class="border-bottom">
+                                <td class="text-secondary" style="width: 140px;">Trường Đại Học:</td>
+                                <td class="fw-bold text-dark">Trường Đại Học Bách Khoa / Công Nghệ / KHTN</td>
+                            </tr>
+                            <tr class="border-bottom">
+                                <td class="text-secondary">Lớp sinh viên:</td>
+                                <td class="fw-bold text-dark">CNTT-K20 / KTPM-K20</td>
+                            </tr>
+                            <tr class="border-bottom">
+                                <td class="text-secondary">Nhóm trưởng:</td>
+                                <td class="fw-bold text-primary">Nguyễn Văn A (MSSV: 20210001) - <em>Backend, EF Core, Security</em></td>
+                            </tr>
+                            <tr class="border-bottom">
+                                <td class="text-secondary">Thành viên 2:</td>
+                                <td class="fw-bold text-dark">Trần Thị B (MSSV: 20210002) - <em>Frontend, UI/UX, Quầy POS</em></td>
+                            </tr>
+                            <tr>
+                                <td class="text-secondary">Thành viên 3:</td>
+                                <td class="fw-bold text-dark">Lê Văn C (MSSV: 20210003) - <em>Phân hệ Sửa chữa, Tra cứu, Testing</em></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                <div class="d-flex align-items-center gap-3 mb-3 pb-3 border-bottom">
+                    <div class="bg-success-subtle text-success p-3 rounded-circle fs-3">
+                        <i class="bi bi-person-workspace"></i>
+                    </div>
+                    <div>
+                        <h5 class="fw-bold text-dark mb-0">Giảng Viên Hướng Dẫn & Đánh Giá</h5>
+                        <p class="small text-secondary mb-0">Hội đồng chấm thi môn Web App Dev Tech</p>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-borderless table-sm small align-middle mb-0">
+                        <tbody>
+                            <tr class="border-bottom">
+                                <td class="text-secondary" style="width: 140px;">Giảng viên HD:</td>
+                                <td class="fw-bold text-success fs-6">TS. Nguyễn Văn Hướng Dẫn / ThS. Giảng Viên Phụ Trách</td>
+                            </tr>
+                            <tr class="border-bottom">
+                                <td class="text-secondary">Môn học:</td>
+                                <td class="fw-bold text-primary">Web App Dev Tech (Web Application Development Technology)</td>
+                            </tr>
+                            <tr class="border-bottom">
+                                <td class="text-secondary">Học kỳ:</td>
+                                <td class="fw-bold text-dark">Học kỳ II - Năm học 2025 - 2026</td>
+                            </tr>
+                            <tr class="border-bottom">
+                                <td class="text-secondary">Môi trường chạy:</td>
+                                <td class="fw-bold text-dark">.NET 10.0 SDK - C# 13 - SQL Server Express</td>
+                            </tr>
+                            <tr>
+                                <td class="text-secondary">Trạng thái:</td>
+                                <td><span class="badge bg-success-subtle text-success px-3 py-2 rounded-pill"><i class="bi bi-check-circle-fill me-1"></i> Đã hoàn thành 100% các tiêu chí yêu cầu</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bảng Thống Kê Dữ Liệu Thực Hiện Trong Đồ Án -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-2 col-6">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white text-center">
+                <div class="fs-4 fw-bold text-primary">@ViewBag.TotalProducts</div>
+                <div class="small text-secondary">Thiết bị trong kho</div>
+            </div>
+        </div>
+        <div class="col-md-2 col-6">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white text-center">
+                <div class="fs-4 fw-bold text-success">@ViewBag.TotalOrders</div>
+                <div class="small text-secondary">Đơn hàng bán lẻ</div>
+            </div>
+        </div>
+        <div class="col-md-2 col-6">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white text-center">
+                <div class="fs-4 fw-bold text-warning">@ViewBag.TotalRepairs</div>
+                <div class="small text-secondary">Phiếu sửa máy</div>
+            </div>
+        </div>
+        <div class="col-md-2 col-6">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white text-center">
+                <div class="fs-4 fw-bold text-info">@ViewBag.TotalBranches</div>
+                <div class="small text-secondary">Chi nhánh Showroom</div>
+            </div>
+        </div>
+        <div class="col-md-2 col-6">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white text-center">
+                <div class="fs-4 fw-bold text-danger">@ViewBag.TotalServices</div>
+                <div class="small text-secondary">Bảng giá dịch vụ</div>
+            </div>
+        </div>
+        <div class="col-md-2 col-6">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white text-center">
+                <div class="fs-4 fw-bold text-dark">@ViewBag.TotalUsers</div>
+                <div class="small text-secondary">Tài khoản phân quyền</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bảng Tài Khoản Demo Chấm Điểm -->
+    <div id="tai-khoan-demo" class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+        <h5 class="fw-bold text-dark mb-3">
+            <i class="bi bi-key-fill text-warning me-2"></i> Bảng Tài Khoản Thử Nghiệm Dành Cho Thầy/Cô Chấm Điểm
+        </h5>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr>
+                        <th>Vai trò (Role)</th>
+                        <th>Tên đăng nhập</th>
+                        <th>Mật khẩu</th>
+                        <th>Mức độ đặc quyền</th>
+                        <th>Kịch bản Thầy/Cô kiểm tra</th>
+                        <th class="text-end">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><span class="badge bg-danger-subtle text-danger px-2 py-1 fs-7 fw-bold">👑 Admin (Quản trị)</span></td>
+                        <td class="fw-bold text-dark"><code>admin</code></td>
+                        <td><code>Admin@123</code></td>
+                        <td><span class="badge bg-danger text-white">Toàn quyền hệ thống</span></td>
+                        <td class="text-secondary">
+                            Xem tổng doanh thu, xem giá vốn kho, tạo phiếu nhập kho, thêm/xóa sản phẩm, cấu hình chi nhánh & dịch vụ, quản lý tài khoản.
+                        </td>
+                        <td class="text-end">
+                            <a asp-controller="Account" asp-action="Login" class="btn btn-sm btn-outline-danger rounded-pill px-3">Thử đăng nhập</a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><span class="badge bg-warning-subtle text-dark px-2 py-1 fs-7 fw-semibold">👤 Staff (Nhân viên)</span></td>
+                        <td class="fw-bold text-dark"><code>nhanvien</code></td>
+                        <td><code>Staff@123</code></td>
+                        <td><span class="badge bg-warning text-dark">Bị giới hạn quyền</span></td>
+                        <td class="text-secondary">
+                            <strong>Bảo mật:</strong> Bị ẩn doanh thu, ẩn giá vốn, không có nút xóa sản phẩm, không được tạo phiếu nhập kho, truy cập <code>/AdminUsers</code> bị chặn <strong>HTTP 403 Forbidden</strong>; được dùng quầy POS bán tại chỗ.
+                        </td>
+                        <td class="text-end">
+                            <a asp-controller="Account" asp-action="Login" class="btn btn-sm btn-outline-warning rounded-pill px-3 text-dark">Thử đăng nhập</a>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><span class="badge bg-info-subtle text-info px-2 py-1 fs-7 fw-semibold">🎓 Sinh viên / Khách hàng</span></td>
+                        <td class="fw-bold text-dark"><code>sinhvien</code> / <code>khachhang</code></td>
+                        <td><code>SinhVien@123</code> / <code>User@123</code></td>
+                        <td><span class="badge bg-info text-white">Khách hàng thành viên</span></td>
+                        <td class="text-secondary">
+                            Xem sản phẩm không bao giờ vỡ ảnh (100% SVG Vector nội bộ), dùng voucher ưu đãi sinh viên <code>SINHVIEN</code>, đặt lịch sửa chữa, theo dõi tiến độ qua SĐT.
+                        </td>
+                        <td class="text-end">
+                            <a asp-controller="Account" asp-action="Login" class="btn btn-sm btn-outline-info rounded-pill px-3">Thử đăng nhập</a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Ma Trận Chức Năng Đề Tài -->
+    <div id="chuc-nang" class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+        <h5 class="fw-bold text-dark mb-3">
+            <i class="bi bi-diagram-3-fill text-primary me-2"></i> Ma Trận Chức Năng Đồ Án Đã Xây Dựng
+        </h5>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="border rounded-4 p-3 h-100 bg-light">
+                    <h6 class="fw-bold text-primary mb-2"><i class="bi bi-cart4 me-1"></i> Phân Hệ Khách Hàng (Storefront)</h6>
+                    <ul class="small text-secondary mb-0 ps-3">
+                        <li class="mb-1">Xem trang chủ danh mục thiết bị, chip, RAM, ROM chuẩn Suno/MISA.</li>
+                        <li class="mb-1">Bộ lọc đa chiều: thương hiệu, khoảng giá, sắp xếp tăng/giảm.</li>
+                        <li class="mb-1">16 sản phẩm tích hợp hình vector SVG nội bộ chống vỡ ảnh 100%.</li>
+                        <li class="mb-1">Giỏ hàng tương tác, áp dụng mã voucher giảm giá tự động.</li>
+                        <li class="mb-1">Thanh toán tự động tạo mã đơn, kiểm tra hợp lệ dữ liệu.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="border rounded-4 p-3 h-100 bg-light">
+                    <h6 class="fw-bold text-warning mb-2"><i class="bi bi-tools me-1"></i> Phân Hệ Sửa Chữa & Bảo Hành</h6>
+                    <ul class="small text-secondary mb-0 ps-3">
+                        <li class="mb-1">Khách đặt lịch sửa chữa thiết bị di động, chọn chi nhánh và dịch vụ.</li>
+                        <li class="mb-1">Hệ thống cấp mã phiếu tự động dạng <code>SC-yyyyMMdd-xxxx</code>.</li>
+                        <li class="mb-1">Tra cứu tiến độ sửa chữa trực tuyến theo số điện thoại hoặc mã phiếu.</li>
+                        <li class="mb-1">Kỹ thuật viên cập nhật trạng thái: Kiểm tra, Đang sửa, Xong QC, Đã trả khách.</li>
+                        <li class="mb-1">Admin cấu hình danh sách Showroom chi nhánh và Bảng giá niêm yết.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="border rounded-4 p-3 h-100 bg-light">
+                    <h6 class="fw-bold text-danger mb-2"><i class="bi bi-shield-lock-fill me-1"></i> Phân Hệ Quản Trị & Quầy POS</h6>
+                    <ul class="small text-secondary mb-0 ps-3">
+                        <li class="mb-1">Bảng điều khiển Analytics: Doanh thu thực tế, biểu đồ tăng trưởng.</li>
+                        <li class="mb-1">Quầy thu ngân POS: Bán hàng tại chỗ siêu tốc, xuất hóa đơn bán lẻ.</li>
+                        <li class="mb-1">Quản lý kho hàng & Lập phiếu nhập kho từ nhà cung cấp cập nhật giá vốn.</li>
+                        <li class="mb-1">Phân quyền chặt chẽ RBAC: Ẩn doanh thu & giá vốn với nhân viên.</li>
+                        <li class="mb-1">Chặn truy cập trái phép với mã phản hồi bảo mật <strong>HTTP 403 Forbidden</strong>.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hướng Dẫn Vấn Đáp Điểm 10 Dành Cho Sinh Viên -->
+    <div id="cau-hoi-van-dap" class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+        <h5 class="fw-bold text-dark mb-3">
+            <i class="bi bi-mortarboard text-success me-2"></i> Gợi Ý Câu Hỏi & Trả Lời Vấn Đáp Khi Bảo Vệ Đồ Án
+        </h5>
+        <div class="accordion" id="accordionQnA">
+            <div class="accordion-item border-0 mb-2 rounded-3 bg-light">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed rounded-3 fw-bold small" type="button" data-bs-toggle="collapse" data-bs-target="#q1">
+                        1. Thầy/Cô hỏi: "Em xử lý phân quyền Admin và Nhân viên như thế nào trong ASP.NET Core?"
+                    </button>
+                </h2>
+                <div id="q1" class="accordion-collapse collapse" data-bs-parent="#accordionQnA">
+                    <div class="accordion-body small text-secondary">
+                        <strong>Sinh viên trả lời:</strong> "Dạ thưa Thầy/Cô, em sử dụng cơ chế <strong>Cookie Authentication kết hợp Claims và Role-based Authorization</strong> chuẩn của Microsoft. Tại <code>Program.cs</code>, em đăng ký các Policy và Role. Ở cấp Controller/Action, em đặt attribute <code>[Authorize(Roles = 'Admin')]</code> đối với các chức năng nhạy cảm như xóa sản phẩm, tạo phiếu nhập kho hay quản lý tài khoản. Nếu Nhân viên (Role = 'Staff') cố tình truy cập vào các action này, hệ thống sẽ chặn lại và trả về mã lỗi <strong>HTTP 403 Forbidden</strong>."
+                    </div>
+                </div>
+            </div>
+
+            <div class="accordion-item border-0 mb-2 rounded-3 bg-light">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed rounded-3 fw-bold small" type="button" data-bs-toggle="collapse" data-bs-target="#q2">
+                        2. Thầy/Cô hỏi: "Làm thế nào để bảo mật thông tin Doanh thu và Giá vốn đối với Nhân viên?"
+                    </button>
+                </h2>
+                <div id="q2" class="accordion-collapse collapse" data-bs-parent="#accordionQnA">
+                    <div class="accordion-body small text-secondary">
+                        <strong>Sinh viên trả lời:</strong> "Dạ, trong <code>AdminController.cs</code> và <code>AdminInventoryController.cs</code>, em kiểm tra <code>User.IsInRole('Admin')</code> ngay ở tầng Controller. Nếu không phải Admin, hệ thống gán tổng doanh thu và tổng giá trị vốn về 0. Đồng thời ở tầng View (Razor), em dùng điều kiện <code>@@if (User.IsInRole('Admin'))</code> để hoàn toàn không render cột 'Giá vốn' và thẻ 'Doanh thu' ra HTML gửi về trình duyệt của Nhân viên."
+                    </div>
+                </div>
+            </div>
+
+            <div class="accordion-item border-0 mb-2 rounded-3 bg-light">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed rounded-3 fw-bold small" type="button" data-bs-toggle="collapse" data-bs-target="#q3">
+                        3. Thầy/Cô hỏi: "Vấn đề lỗi ảnh sản phẩm khi khách hàng truy cập em khắc phục bằng cách nào?"
+                    </button>
+                </h2>
+                <div id="q3" class="accordion-collapse collapse" data-bs-parent="#accordionQnA">
+                    <div class="accordion-body small text-secondary">
+                        <strong>Sinh viên trả lời:</strong> "Dạ, trước đây nếu lấy ảnh từ mạng ngoài (Unsplash) thì dễ bị chặn hoặc mất mạng làm vỡ icon ảnh. Em đã tự thiết kế bộ ảnh <strong>Vector SVG nội bộ</strong> đặt trong thư mục <code>wwwroot/images/products/</code> cho toàn bộ 16 sản phẩm, lưu đường dẫn cục bộ vào SQL Server. Đồng thời trên tất cả thẻ <code>&lt;img&gt;</code>, em bổ sung sự kiện <code>onerror='this.onerror=null;this.src=\"/images/products/placeholder-phone.svg\";'</code> để tự động phục hồi nếu có bất kỳ sự cố nào."
+                    </div>
+                </div>
+            </div>
+
+            <div class="accordion-item border-0 rounded-3 bg-light">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed rounded-3 fw-bold small" type="button" data-bs-toggle="collapse" data-bs-target="#q4">
+                        4. Thầy/Cô hỏi: "Cơ sở dữ liệu của đề tài được cấu hình và sinh dữ liệu như thế nào?"
+                    </button>
+                </h2>
+                <div id="q4" class="accordion-collapse collapse" data-bs-parent="#accordionQnA">
+                    <div class="accordion-body small text-secondary">
+                        <strong>Sinh viên trả lời:</strong> "Dạ, em sử dụng <strong>Entity Framework Core 10</strong> với CSDL Microsoft SQL Server (`QLDT_DB`). Khi ứng dụng khởi động lần đầu, class <code>DbInitializer.InitializeAsync()</code> sẽ tự động kiểm tra, tạo bảng và sinh dữ liệu mẫu thực tế (seed data) bao gồm danh mục, sản phẩm, chi nhánh showroom, dịch vụ sửa chữa và các tài khoản người dùng đã được băm mật khẩu bảo mật bằng thư viện <strong>BCrypt.Net</strong>."
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Nút trở về trang chủ -->
+    <div class="text-center">
+        <a asp-controller="Home" asp-action="Index" class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm">
+            <i class="bi bi-house-door-fill me-1"></i> Trải Nghiệm Website TechCare
+        </a>
+    </div>
+</div>

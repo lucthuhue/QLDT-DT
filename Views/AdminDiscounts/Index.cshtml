@@ -1,0 +1,100 @@
+@model List<QLDT_DT.Models.Discount>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Quản Lý Mã Giảm Giá & Voucher Khuyến Mại";
+    bool isAdmin = User.IsInRole("Admin");
+}
+
+<div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom flex-wrap gap-2">
+        <div>
+            <h5 class="fw-bold text-dark mb-1"><i class="bi bi-tag-fill text-warning me-2"></i> Danh Sách Mã Giảm Giá & Voucher (@Model.Count)</h5>
+            <p class="text-secondary small mb-0">Thiết lập khuyến mại theo phần trăm hoặc số tiền cố định cho khách hàng TechCare</p>
+        </div>
+        @if (isAdmin)
+        {
+            <a asp-action="Create" class="btn btn-primary rounded-pill px-3 fw-bold">
+                <i class="bi bi-plus-circle me-1"></i> Tạo Mã Khuyến Mại Mới (Admin)
+            </a>
+        }
+        else
+        {
+            <span class="badge bg-secondary-subtle text-secondary border px-3 py-2 rounded-pill">
+                <i class="bi bi-eye me-1"></i> Nhân viên: Xem mã để tư vấn khách hàng
+            </span>
+        }
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>Mã Code</th>
+                    <th>Mô tả chương trình</th>
+                    <th>Loại & Mức giảm</th>
+                    <th>Đơn tối thiểu</th>
+                    <th>Thời hạn</th>
+                    <th>Đã dùng / Giới hạn</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Hành động</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var d in Model)
+                {
+                    <tr>
+                        <td class="fw-bold text-primary fs-6">@d.Code</td>
+                        <td>@d.Description</td>
+                        <td>
+                            @if (d.DiscountType == "Percentage")
+                            {
+                                <span class="badge bg-info-subtle text-info fw-bold">Giảm @d.DiscountValue%</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success-subtle text-success fw-bold">Giảm @d.DiscountValue.ToString("N0") ₫</span>
+                            }
+                        </td>
+                        <td class="price-display">@d.MinOrderAmount.ToString("N0") ₫</td>
+                        <td class="text-secondary">@d.StartDate.ToString("dd/MM/yy") - @(d.EndDate?.ToString("dd/MM/yy") ?? "Vô thời hạn")</td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="fw-bold">@d.UsedCount / @d.UsageLimit</span>
+                            </div>
+                        </td>
+                        <td>
+                            @if (d.IsActive && d.EndDate >= DateTime.UtcNow && d.UsedCount < d.UsageLimit)
+                            {
+                                <span class="badge bg-success-subtle text-success">Đang hiệu lực</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary-subtle text-secondary">Hết hạn / Khóa</span>
+                            }
+                        </td>
+                        <td class="text-end">
+                            @if (isAdmin)
+                            {
+                                <a asp-action="Edit" asp-route-id="@d.Id" class="btn btn-outline-primary btn-sm rounded-circle px-2" title="Chỉnh sửa"><i class="bi bi-pencil"></i></a>
+                                <form asp-action="ToggleActive" asp-route-id="@d.Id" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm @(d.IsActive ? "btn-outline-warning" : "btn-outline-success") rounded-circle px-2" title="Bật/Tắt">
+                                        <i class="bi @(d.IsActive ? "bi-pause-fill" : "bi-play-fill")"></i>
+                                    </button>
+                                </form>
+                                <form asp-action="Delete" asp-route-id="@d.Id" method="post" class="d-inline" onsubmit="return confirm('Bạn có chắc muốn xóa mã này?');">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-outline-danger btn-sm rounded-circle px-2" title="Xóa"><i class="bi bi-trash"></i></button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="badge bg-light text-secondary border">Chỉ xem</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,94 @@
+@using QLDT_DT.Services
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Cào Dữ Liệu & Ảnh 360° Từ Thế Giới Di Động";
+    var crawlResult = ViewBag.CrawlResult as TgddCrawlResult;
+    string tgddUrl = ViewBag.TgddUrl as string ?? "https://www.thegioididong.com/dtdd/samsung-galaxy-a57-8gb-256gb";
+}
+
+<div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 pb-3 border-bottom">
+        <div>
+            <h5 class="fw-bold text-dark mb-1">
+                <i class="bi bi-cloud-download-fill text-warning me-2"></i> Cào Dữ Liệu Sản Phẩm Từ Thegioididong.com
+            </h5>
+            <p class="text-secondary small mb-0">
+                Tự động trích xuất tên máy, giá bán, thông số kỹ thuật, sơ đồ cấu tạo &amp; bộ ảnh xoay 360° trực tiếp từ TGDĐ
+            </p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+            <i class="bi bi-arrow-left me-1"></i> Quay lại danh sách
+        </a>
+    </div>
+
+    <form asp-action="CrawlTgdd" method="post" class="row g-3">
+        @Html.AntiForgeryToken()
+        <div class="col-lg-8">
+            <label class="form-label small fw-bold text-secondary">Đường dẫn sản phẩm hoặc danh mục Thế Giới Di Động:</label>
+            <input type="url" name="tgddUrl" value="@tgddUrl" class="form-control" placeholder="https://www.thegioididong.com/dtdd/samsung-galaxy-a57-8gb-256gb" required />
+            <div class="form-text small">
+                Hỗ trợ link chi tiết (VD: <code>/dtdd/iphone-17-pro-max</code>) hoặc link danh mục (<code>/dtdd</code>, <code>/laptop</code>, <code>/tai-nghe</code>, <code>/loa-laptop</code>).
+            </div>
+        </div>
+        <div class="col-lg-2">
+            <label class="form-label small fw-bold text-secondary">Số SP tối đa (nếu là danh mục):</label>
+            <input type="number" name="maxItems" value="4" min="1" max="12" class="form-control" />
+        </div>
+        <div class="col-lg-2 d-flex align-items-end">
+            <button type="submit" class="btn btn-warning text-dark fw-bold w-100 rounded-pill py-2 shadow-sm">
+                <i class="bi bi-lightning-charge-fill me-1"></i> Cào Ngay
+            </button>
+        </div>
+    </form>
+
+    <div class="mt-4">
+        <div class="small fw-bold text-secondary mb-2">Gợi ý đường dẫn cào nhanh:</div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill" onclick="document.querySelector('input[name=tgddUrl]').value='https://www.thegioididong.com/dtdd/samsung-galaxy-a57-8gb-256gb'">
+                Samsung Galaxy A57 5G (360° + Sơ đồ)
+            </button>
+            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill" onclick="document.querySelector('input[name=tgddUrl]').value='https://www.thegioididong.com/dtdd/iphone-17-pro-max'">
+                iPhone 17 Pro Max
+            </button>
+            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill" onclick="document.querySelector('input[name=tgddUrl]').value='https://www.thegioididong.com/dtdd'">
+                Danh mục Điện thoại (/dtdd)
+            </button>
+            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill" onclick="document.querySelector('input[name=tgddUrl]').value='https://www.thegioididong.com/laptop'">
+                Danh mục Laptop (/laptop)
+            </button>
+            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill" onclick="document.querySelector('input[name=tgddUrl]').value='https://www.thegioididong.com/tai-nghe'">
+                Danh mục Tai nghe (/tai-nghe)
+            </button>
+        </div>
+    </div>
+</div>
+
+@if (crawlResult != null && crawlResult.ImportedProducts.Any())
+{
+    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+        <h6 class="fw-bold text-success mb-3">
+            <i class="bi bi-check-circle-fill me-1"></i> Sản Phẩm Vừa Đồng Bộ Từ Thế Giới Di Động (@crawlResult.ImportedProducts.Count)
+        </h6>
+        <div class="row g-3">
+            @foreach (var p in crawlResult.ImportedProducts)
+            {
+                <div class="col-md-6">
+                    <div class="border rounded-4 p-3 d-flex gap-3 align-items-center bg-light">
+                        <img src="@p.ImageUrl" alt="@p.Name" class="rounded-3 bg-white p-1 border" style="width: 72px; height: 72px; object-fit: contain;" />
+                        <div class="flex-grow-1">
+                            <div class="fw-bold text-dark">@p.Name</div>
+                            <div class="text-danger fw-bold small">@p.SalePrice.ToString("N0") ₫</div>
+                            <div class="small text-secondary">@p.CPU | @p.RAM | @p.Storage</div>
+                            <div class="mt-2 d-flex gap-2">
+                                <a asp-controller="Home" asp-action="Detail" asp-route-id="@p.Id" target="_blank" class="btn btn-primary btn-sm rounded-pill px-3">
+                                    <i class="bi bi-badge-vr me-1"></i> Xem Xoay 360°
+                                </a>
+                                <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Sửa</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}

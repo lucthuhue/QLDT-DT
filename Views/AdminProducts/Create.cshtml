@@ -1,0 +1,144 @@
+@model QLDT_DT.Models.Product
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Thêm Sản Phẩm Thiết Bị Mới";
+    var categories = ViewBag.Categories as List<QLDT_DT.Models.Category> ?? new List<QLDT_DT.Models.Category>();
+    var brands = ViewBag.Brands as List<QLDT_DT.Models.Brand> ?? new List<QLDT_DT.Models.Brand>();
+}
+
+<div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom">
+        <h5 class="fw-bold text-dark mb-0"><i class="bi bi-plus-circle-fill text-primary me-2"></i> Nhập Thông Tin Thiết Bị Mới</h5>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Quay lại danh sách</a>
+    </div>
+
+    <form asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+
+        <div class="row g-3">
+            <!-- 1. Thông tin chung -->
+            <div class="col-12"><h6 class="fw-bold text-primary mb-0 border-bottom pb-2">1. Thông Tin Chung</h6></div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Tên sản phẩm thiết bị <span class="text-danger">*</span></label>
+                <input asp-for="Name" class="form-control" placeholder="VD: iPhone 16 Pro Max 256GB..." required />
+                <span asp-validation-for="Name" class="text-danger small"></span>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Mã SKU / Serial</label>
+                <input asp-for="SKU" class="form-control" placeholder="Để trống để tự tạo mã" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Màu sắc chính thức</label>
+                <input asp-for="Color" class="form-control" placeholder="VD: Titan Tự Nhiên, Đen Nhám..." />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Danh mục <span class="text-danger">*</span></label>
+                <select asp-for="CategoryId" class="form-select" required>
+                    @foreach (var c in categories)
+                    {
+                        <option value="@c.Id">@c.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Thương hiệu hãng sản xuất <span class="text-danger">*</span></label>
+                <select asp-for="BrandId" class="form-select" required>
+                    @foreach (var b in brands)
+                    {
+                        <option value="@b.Id">@b.Name (@b.OriginCountry)</option>
+                    }
+                </select>
+            </div>
+
+            <!-- 2. Giá cả & Kho -->
+            <div class="col-12 mt-4"><h6 class="fw-bold text-primary mb-0 border-bottom pb-2">2. Giá Cả & Kho Hàng</h6></div>
+
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Giá bán niêm yết (VNĐ) <span class="text-danger">*</span></label>
+                <input asp-for="SalePrice" type="number" class="form-control" required />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Giá gốc trước giảm</label>
+                <input asp-for="OriginalPrice" type="number" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Giá vốn nhập vào</label>
+                <input asp-for="CostPrice" type="number" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Số lượng tồn ban đầu</label>
+                <input asp-for="StockQuantity" type="number" class="form-control" required />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold text-secondary">Thời hạn bảo hành (Tháng)</label>
+                <input asp-for="WarrantyMonths" type="number" class="form-control" value="12" />
+            </div>
+            <div class="col-md-8">
+                <label class="form-label small fw-semibold text-secondary">URL hình ảnh đại diện</label>
+                <input asp-for="ImageUrl" class="form-control" placeholder="https://..." />
+            </div>
+
+            <!-- 3. Thông số kỹ thuật chuẩn MISA eShop / Suno -->
+            <div class="col-12 mt-4"><h6 class="fw-bold text-primary mb-0 border-bottom pb-2">3. Thông Số Kỹ Thuật Phần Cứng (Chuẩn MISA/Suno)</h6></div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Màn hình</label>
+                <input asp-for="Screen" class="form-control" placeholder="VD: 6.9 inch Super Retina XDR OLED, 120Hz..." />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Vi xử lý (CPU / Chipset)</label>
+                <input asp-for="CPU" class="form-control" placeholder="VD: Apple A18 Pro (3nm), Snapdragon 8 Gen 3..." />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">RAM</label>
+                <input asp-for="RAM" class="form-control" placeholder="VD: 8GB, 12GB LPDDR5X..." />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Bộ nhớ trong (Storage)</label>
+                <input asp-for="Storage" class="form-control" placeholder="VD: 128GB, 256GB, 512GB..." />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Hệ thống Camera</label>
+                <input asp-for="Camera" class="form-control" placeholder="VD: 48MP OIS + 48MP Siêu rộng + 12MP Tele 5x..." />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Pin & Công nghệ Sạc</label>
+                <input asp-for="Battery" class="form-control" placeholder="VD: 4.685 mAh, Sạc nhanh 30W, MagSafe 25W..." />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Mô tả ngắn</label>
+                <textarea asp-for="ShortDescription" class="form-control" rows="2" placeholder="Điểm nổi bật tóm tắt..."></textarea>
+            </div>
+            <div class="col-12">
+                <label class="form-label small fw-semibold text-secondary">Bài viết giới thiệu chi tiết</label>
+                <textarea asp-for="FullDescription" class="form-control" rows="4"></textarea>
+            </div>
+
+            <!-- Tùy chọn hiển thị -->
+            <div class="col-12 d-flex gap-4 mt-3">
+                <div class="form-check">
+                    <input asp-for="IsFeatured" class="form-check-input" type="checkbox" id="isFeatured" />
+                    <label class="form-check-label small fw-semibold" for="isFeatured">Sản phẩm nổi bật (Trang chủ)</label>
+                </div>
+                <div class="form-check">
+                    <input asp-for="IsNew" class="form-check-input" type="checkbox" id="isNew" />
+                    <label class="form-check-label small fw-semibold" for="isNew">Hàng mới về 2026</label>
+                </div>
+                <div class="form-check">
+                    <input asp-for="IsActive" class="form-check-input" type="checkbox" id="isActive" checked />
+                    <label class="form-check-label small fw-semibold" for="isActive">Kích hoạt kinh doanh</label>
+                </div>
+            </div>
+
+            <div class="col-12 mt-4 text-end">
+                <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4 me-2">Hủy</a>
+                <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
+                    <i class="bi bi-save me-1"></i> Lưu Sản Phẩm Mới
+                </button>
+            </div>
+        </div>
+    </form>
+</div>

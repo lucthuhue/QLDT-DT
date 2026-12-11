@@ -1,0 +1,132 @@
+@model List<QLDT_DT.Models.Product>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Báo Cáo Tồn Kho & Quản Trị Hàng Hóa";
+    int lowStockCount = ViewBag.LowStockCount ?? 0;
+    decimal totalInventoryValue = ViewBag.TotalInventoryValue ?? 0;
+    int totalItems = ViewBag.TotalItems ?? 0;
+    bool isAdmin = User.IsInRole("Admin");
+}
+
+<!-- Stat Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+            <span class="text-secondary small fw-bold text-uppercase mb-1">Tổng Số Lượng Tồn Kho</span>
+            <h3 class="fw-bold text-dark mb-0">@totalItems máy</h3>
+            <span class="small text-secondary mt-1">Toàn bộ mặt hàng đang kinh doanh</span>
+        </div>
+    </div>
+    @if (isAdmin)
+    {
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+                <span class="text-secondary small fw-bold text-uppercase mb-1">Tổng Giá Trị Tồn Kho (Admin)</span>
+                <h3 class="fw-bold text-primary price-display mb-0">@totalInventoryValue.ToString("N0") ₫</h3>
+                <span class="small text-secondary mt-1">Định giá tài sản kho theo giá vốn</span>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+                <span class="text-secondary small fw-bold text-uppercase mb-1">Quyền Hạn Tài Khoản</span>
+                <h5 class="fw-bold text-dark mb-0">Nhân Viên Kho / Bán Hàng</h5>
+                <span class="small text-muted mt-1"><i class="bi bi-shield-lock me-1"></i> Giá trị vốn được bảo mật bởi Admin</span>
+            </div>
+        </div>
+    }
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+            <span class="text-secondary small fw-bold text-uppercase mb-1">Cảnh Báo Hàng Sắp Hết</span>
+            <h3 class="fw-bold text-danger mb-0">@lowStockCount mặt hàng</h3>
+            <span class="small text-danger mt-1">Số lượng tồn dưới 5 máy</span>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom flex-wrap gap-2">
+        <div>
+            <h5 class="fw-bold text-dark mb-1"><i class="bi bi-box-seam-fill text-primary me-2"></i> Danh Sách Tồn Kho Từng Thiết Bị</h5>
+            <p class="text-secondary small mb-0">Theo dõi định mức tồn kho tối thiểu, số lượng sẵn sàng bán của TechCare</p>
+        </div>
+        <div class="d-flex gap-2">
+            @if (isAdmin)
+            {
+                <a asp-action="CreateReceipt" class="btn btn-primary rounded-pill px-3 fw-bold">
+                    <i class="bi bi-box-arrow-in-down me-1"></i> Tạo Phiếu Nhập Hàng Mới (Admin)
+                </a>
+            }
+            <a asp-action="Receipts" class="btn btn-outline-secondary rounded-pill px-3">
+                <i class="bi bi-journal-text me-1"></i> Lịch Sử Phiếu Nhập
+            </a>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th style="width: 50px;">Hình</th>
+                    <th>Tên sản phẩm & SKU</th>
+                    <th>Danh mục</th>
+                    @if (isAdmin)
+                    {
+                        <th class="text-end">Giá vốn nhập</th>
+                    }
+                    <th class="text-end">Giá bán ra</th>
+                    <th class="text-center">Số lượng tồn</th>
+                    @if (isAdmin)
+                    {
+                        <th class="text-end">Tổng giá trị vốn</th>
+                    }
+                    <th>Tình trạng kho</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model)
+                {
+                    decimal totalProductCost = p.StockQuantity * p.CostPrice;
+                    <tr>
+                        <td>
+                            <img src="@p.ImageUrl" style="width: 40px; height: 40px; object-fit: contain;" class="border rounded p-1 bg-white" onerror="this.onerror=null;this.src='/images/products/placeholder-phone.svg';" />
+                        </td>
+                        <td>
+                            <div class="fw-bold text-dark">@p.Name</div>
+                            <div class="text-secondary" style="font-size: 0.725rem;">SKU: <code>@p.SKU</code></div>
+                        </td>
+                        <td><span class="badge bg-light text-dark border">@p.Category?.Name</span></td>
+                        @if (isAdmin)
+                        {
+                            <td class="text-end text-secondary price-display">@p.CostPrice.ToString("N0") ₫</td>
+                        }
+                        <td class="text-end fw-bold text-dark price-display">@p.SalePrice.ToString("N0") ₫</td>
+                        <td class="text-center">
+                            <span class="fs-6 fw-bold @(p.StockQuantity <= 5 ? "text-danger" : "text-dark")">@p.StockQuantity</span>
+                        </td>
+                        @if (isAdmin)
+                        {
+                            <td class="text-end fw-bold text-primary price-display">@totalProductCost.ToString("N0") ₫</td>
+                        }
+                        <td>
+                            @if (p.StockQuantity <= 0)
+                            {
+                                <span class="badge bg-danger">Hết hàng</span>
+                            }
+                            else if (p.StockQuantity <= 5)
+                            {
+                                <span class="badge bg-warning text-dark">Sắp hết hàng</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success-subtle text-success">Đủ định mức</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

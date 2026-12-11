@@ -1,0 +1,403 @@
+@using System.Security.Claims
+@using QLDT_DT.Helpers
+@using QLDT_DT.ViewModels
+@{
+    var cart = Context.Session.GetObjectFromJson<CartViewModel>("TechCare_Cart");
+    int cartCount = cart?.Items.Sum(x => x.Quantity) ?? 0;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] != null ? ViewData["Title"] + " - " : "")TechCare | Hệ Thống Bán Lẻ Điện Thoại & Trung Tâm Sửa Chữa Chính Hãng</title>
+    <!-- Google Fonts for Vietnamese Typography (Be Vietnam Pro & Plus Jakarta Sans) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5 CSS -->
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <!-- Custom site CSS -->
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <!-- Top notification bar -->
+    <div class="top-bar">
+        <div class="container-fluid px-3 px-lg-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-3">
+                <span><i class="bi bi-geo-alt-fill text-danger me-1"></i> TechCare Thái Nguyên: Số 126 Hoàng Văn Thụ, TP. Thái Nguyên | Số 48 Lương Ngọc Quyến, TP. Thái Nguyên</span>
+                <span class="d-none d-xl-inline"><i class="bi bi-clock-fill text-warning me-1"></i> Mở cửa: 08:00 - 21:30 (Cả CN)</span>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <a href="tel:18006868"><i class="bi bi-telephone-fill text-success me-1"></i> Hotline: <strong>1800 6868</strong></a>
+                <span class="text-secondary">|</span>
+                <a asp-controller="Repair" asp-action="Tracking"><i class="bi bi-search me-1"></i> Tra cứu sửa chữa</a>
+                <span class="text-secondary">|</span>
+                <a asp-controller="Home" asp-action="Privacy"><i class="bi bi-shield-check me-1"></i> Chính sách bảo hành</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Navigation Bar (Logo sát trái, Search giữa, Đăng nhập/Tài khoản sát phải) -->
+    <header class="main-navbar">
+        <div class="container-fluid px-3 px-lg-4 d-flex align-items-center justify-content-between gap-3 flex-nowrap">
+            <!-- Brand Logo flush left -->
+            <a class="brand-logo flex-shrink-0" asp-controller="Home" asp-action="Index">
+                <img src="~/images/logo.png" alt="TechCare Logo" class="brand-logo-img" onerror="this.onerror=null;this.src='/images/logo.jpg';" />
+                <span class="d-flex flex-column lh-1">
+                    <span class="brand-name">Tech<span>Care</span></span>
+                    <span class="brand-sub">Điện Thoại &amp; Sửa Chữa</span>
+                </span>
+            </a>
+
+            <!-- Search Form centered -->
+            <form class="search-form d-none d-lg-block flex-grow-1 mx-auto" asp-controller="Home" asp-action="Products" method="get">
+                <i class="bi bi-search search-icon"></i>
+                <input class="form-control search-input" type="search" name="search" placeholder="Bạn cần tìm iPhone 16 Pro Max, Galaxy A57, Laptop, Tai nghe...?" aria-label="Search" value="@Context.Request.Query["search"]" />
+            </form>
+
+            <!-- Nav Actions flush right -->
+            <div class="d-flex align-items-center gap-2 flex-shrink-0 ms-auto ms-lg-0">
+                <!-- Sửa chữa & Bảo hành link -->
+                <a class="nav-action-btn text-primary d-none d-md-flex align-items-center" asp-controller="Repair" asp-action="Index">
+                    <i class="bi bi-tools fs-5"></i>
+                    <span>Sửa chữa & Ép kính</span>
+                </a>
+
+                <!-- Cart button -->
+                <a class="nav-action-btn position-relative" asp-controller="Cart" asp-action="Index">
+                    <i class="bi bi-bag-check fs-5"></i>
+                    <span>Giỏ hàng</span>
+                    @if (cartCount > 0)
+                    {
+                        <span class="cart-badge ms-1">@cartCount</span>
+                    }
+                </a>
+
+                <!-- User account / Login -->
+                @if (User.Identity != null && User.Identity.IsAuthenticated)
+                {
+                    <div class="dropdown">
+                        @{
+                            var navAvatar = User.IsInRole("Admin") ? "/images/avatar-admin.svg" : (User.IsInRole("Staff") ? "/images/avatar-staff.svg" : "/images/avatar-customer.svg");
+                        }
+                        <button class="nav-action-btn dropdown-toggle border-0 d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <img src="@navAvatar" alt="@User.Identity.Name" style="width: 28px; height: 28px; object-fit: cover;" class="rounded-circle border shadow-sm" onerror="this.src='/images/avatar-customer.svg';" />
+                            <span>@User.Identity.Name</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2 rounded-3">
+                            <li class="px-3 py-2 bg-light border-bottom d-flex align-items-center gap-2">
+                                <img src="@navAvatar" alt="Avatar" style="width: 38px; height: 38px; object-fit: cover;" class="rounded-circle border shadow-sm" />
+                                <div>
+                                    <div class="fw-bold">@User.FindFirst(ClaimTypes.GivenName)?.Value</div>
+                                    <div class="text-muted small">@User.FindFirst(ClaimTypes.Email)?.Value</div>
+                                    <span class="badge bg-primary-subtle text-primary mt-1">@User.FindFirst(ClaimTypes.Role)?.Value</span>
+                                </div>
+                            </li>
+                            <li><a class="dropdown-item py-2" asp-controller="Account" asp-action="Profile"><i class="bi bi-person me-2"></i> Hồ sơ cá nhân & Đơn hàng</a></li>
+                            @if (User.IsInRole("Admin") || User.IsInRole("Staff"))
+                            {
+                                <li><a class="dropdown-item py-2 text-danger fw-bold" asp-controller="Admin" asp-action="Index"><i class="bi bi-speedometer2 me-2"></i> @(User.IsInRole("Admin") ? "Trang quản trị Admin" : "Cổng làm việc Nhân viên")</a></li>
+                                <li><a class="dropdown-item py-2 text-success fw-semibold" asp-controller="AdminOrders" asp-action="Index"><i class="bi bi-shield-check me-2"></i> Xác thực đơn hàng</a></li>
+                                <li><a class="dropdown-item py-2 text-primary fw-semibold" asp-controller="AdminChat" asp-action="Index"><i class="bi bi-chat-heart me-2"></i> Chat trả lời khách</a></li>
+                                <li><a class="dropdown-item py-2" asp-controller="Pos" asp-action="Index"><i class="bi bi-calculator me-2"></i> Quầy thu ngân POS</a></li>
+                            }
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <form asp-controller="Account" asp-action="Logout" method="post" class="px-2">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-outline-danger btn-sm w-100 rounded-2"><i class="bi bi-box-arrow-right me-1"></i> Đăng xuất</button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                }
+                else
+                {
+                    <a class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-bold" asp-controller="Account" asp-action="Login">
+                        <i class="bi bi-box-arrow-in-right me-1"></i> Đăng nhập
+                    </a>
+                    <a class="btn btn-primary btn-sm rounded-pill px-3 fw-bold d-none d-sm-inline-block" asp-controller="Account" asp-action="Register">
+                        Đăng ký
+                    </a>
+                }
+            </div>
+        </div>
+    </header>
+
+    <!-- Sub categories menu (1 dòng gọn đẹp, kéo toàn chiều ngang) -->
+    <nav class="sub-nav">
+        <div class="container-fluid px-3 px-lg-4 d-flex align-items-center flex-nowrap gap-1 overflow-auto py-1">
+            <a class="sub-nav-item @(Context.Request.Path == "/" ? "active" : "")" asp-controller="Home" asp-action="Index">
+                <i class="bi bi-house-door"></i> Trang chủ
+            </a>
+            <a class="sub-nav-item @(Context.Request.Query["category"] == "dien-thoai-thong-minh" ? "active" : "")" asp-controller="Home" asp-action="Products" asp-route-category="dien-thoai-thong-minh">
+                <i class="bi bi-phone"></i> Điện thoại
+            </a>
+            <a class="sub-nav-item @(Context.Request.Query["category"] == "laptop-ultrabook" ? "active" : "")" asp-controller="Home" asp-action="Products" asp-route-category="laptop-ultrabook">
+                <i class="bi bi-laptop"></i> Laptop
+            </a>
+            <a class="sub-nav-item @(Context.Request.Query["category"] == "may-tinh-bang" ? "active" : "")" asp-controller="Home" asp-action="Products" asp-route-category="may-tinh-bang">
+                <i class="bi bi-tablet"></i> Tablet
+            </a>
+            <a class="sub-nav-item @(Context.Request.Query["category"] == "dong-ho-thong-minh" ? "active" : "")" asp-controller="Home" asp-action="Products" asp-route-category="dong-ho-thong-minh">
+                <i class="bi bi-smartwatch"></i> Đồng hồ
+            </a>
+            <a class="sub-nav-item @(Context.Request.Query["category"] == "am-thanh-tai-nghe" ? "active" : "")" asp-controller="Home" asp-action="Products" asp-route-category="am-thanh-tai-nghe">
+                <i class="bi bi-headphones"></i> Âm thanh
+            </a>
+            <a class="sub-nav-item @(Context.Request.Query["category"] == "phu-kien-cao-cap" ? "active" : "")" asp-controller="Home" asp-action="Products" asp-route-category="phu-kien-cao-cap">
+                <i class="bi bi-plug"></i> Phụ kiện
+            </a>
+            <a class="sub-nav-item text-danger fw-bold ms-auto" asp-controller="Repair" asp-action="Index">
+                <i class="bi bi-wrench-adjustable-circle-fill"></i> Sửa đến nhà nhận
+            </a>
+            <a class="sub-nav-item text-success fw-bold" asp-controller="Home" asp-action="WarrantyCheck">
+                <i class="bi bi-shield-check"></i> Check bảo hành
+            </a>
+            <a class="sub-nav-item text-warning-emphasis fw-bold" asp-controller="Game" asp-action="Index">
+                <i class="bi bi-qr-code-scan"></i> Game QR
+            </a>
+            <a class="sub-nav-item text-primary fw-bold" asp-controller="Repair" asp-action="Tracking">
+                <i class="bi bi-search"></i> Tra cứu SC
+            </a>
+            <a class="sub-nav-item text-dark fw-bold @(Context.Request.Path.StartsWithSegments("/Home/ApiDocs") ? "active" : "")" asp-controller="Home" asp-action="ApiDocs">
+                <i class="bi bi-braces-asterisk text-primary"></i> Web API
+            </a>
+        </div>
+    </nav>
+
+    <!-- Global Alert Banners -->
+    <div class="container mt-3">
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show rounded-3 shadow-sm border-0 d-flex align-items-center" role="alert">
+                <i class="bi bi-check-circle-fill fs-5 me-2 text-success"></i>
+                <div>@TempData["SuccessMessage"]</div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show rounded-3 shadow-sm border-0 d-flex align-items-center" role="alert">
+                <i class="bi bi-exclamation-triangle-fill fs-5 me-2 text-danger"></i>
+                <div>@TempData["ErrorMessage"]</div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+    </div>
+
+    <!-- Main Content -->
+    <main role="main">
+        @RenderBody()
+    </main>
+
+    <!-- Footer -->
+    <footer class="main-footer">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-lg-4 col-md-6">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <img src="~/images/logo.png" alt="TechCare" class="brand-logo-img bg-white p-1" onerror="this.onerror=null;this.src='/images/logo.jpg';" />
+                        <span class="fs-4 fw-bold text-white">Tech<span class="text-primary">Care</span></span>
+                    </div>
+                    <p class="small text-secondary mb-3">
+                        Hệ thống bán lẻ thiết bị công nghệ chính hãng và trung tâm sửa chữa điện thoại, laptop, thiết bị điện tử uy tín hàng đầu Việt Nam. Cam kết 100% linh kiện chính hãng, bảo hành minh bạch.
+                    </p>
+                    <div class="small text-light">
+                        <p class="mb-1"><i class="bi bi-telephone-fill text-success me-2"></i> Hotline Mua hàng: <strong>1800 6868</strong> (08:00 - 21:30)</p>
+                        <p class="mb-1"><i class="bi bi-tools text-warning me-2"></i> Trung tâm Kỹ thuật: <strong>1900 8888</strong> (Hỗ trợ 24/7)</p>
+                        <p class="mb-0"><i class="bi bi-envelope-fill text-primary me-2"></i> Email: lienhe@techcare.vn</p>
+                    </div>
+                </div>
+
+                <div class="col-lg-2 col-md-6">
+                    <h6>Về TechCare</h6>
+                    <ul class="list-unstyled small d-flex flex-column gap-2">
+                        <li><a asp-controller="Home" asp-action="Index">Giới thiệu hệ thống</a></li>
+                        <li><a asp-controller="Home" asp-action="Privacy">Chính sách bảo hành</a></li>
+                        <li><a asp-controller="Home" asp-action="Privacy">Chính sách đổi trả 30 ngày</a></li>
+                        <li><a asp-controller="Home" asp-action="Privacy">Bảo mật thông tin khách hàng</a></li>
+                        <li><a asp-controller="Repair" asp-action="Index">Hệ thống showroom & Chi nhánh</a></li>
+                    </ul>
+                </div>
+
+                <div class="col-lg-3 col-md-6">
+                    <h6>Dịch Vụ Sửa Chữa</h6>
+                    <ul class="list-unstyled small d-flex flex-column gap-2">
+                        <li><a asp-controller="Repair" asp-action="Index">Thay màn hình iPhone / Samsung</a></li>
+                        <li><a asp-controller="Repair" asp-action="Index">Thay pin chính hãng Pisen / Apple</a></li>
+                        <li><a asp-controller="Repair" asp-action="Index">Ép kính màn hình cong lấy ngay</a></li>
+                        <li><a asp-controller="Repair" asp-action="Index">Sửa mainboard & Cứu dữ liệu</a></li>
+                        <li><a asp-controller="Repair" asp-action="Tracking">Tra cứu tiến độ sửa chữa trực tuyến</a></li>
+                    </ul>
+                </div>
+
+                <div class="col-lg-3 col-md-6">
+                    <h6>Phương Thức Thanh Toán</h6>
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <span class="badge bg-secondary p-2"><i class="bi bi-cash-stack"></i> Tiền mặt / COD</span>
+                        <span class="badge bg-secondary p-2"><i class="bi bi-qr-code"></i> VietQR Chuẩn 247</span>
+                        <span class="badge bg-secondary p-2"><i class="bi bi-credit-card"></i> VNPay / Visa</span>
+                    </div>
+                    <h6>Hệ Thống Chi Nhánh Showroom</h6>
+                    <p class="small text-secondary mb-1"><i class="bi bi-geo-alt-fill text-danger me-1"></i> Showroom 1: Số 126 Đường Hoàng Văn Thụ, TP. Thái Nguyên</p>
+                    <p class="small text-secondary mb-1"><i class="bi bi-geo-alt-fill text-danger me-1"></i> Trung tâm Kỹ thuật: Số 48 Đường Lương Ngọc Quyến, TP. Thái Nguyên</p>
+                    <p class="small text-secondary mb-0"><i class="bi bi-telephone-fill text-success me-1"></i> Hotline hỗ trợ: 0208.3855.999</p>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                &copy; @DateTime.Now.Year TechCare - Hệ thống Bán lẻ & Dịch vụ Sửa chữa Thiết bị Công nghệ Chính Hãng.
+            </div>
+        </div>
+    </footer>
+
+    <!-- Quick 360° Modal (dùng chung cho mọi Điện thoại, Laptop, Tablet, Tai nghe, Loa) -->
+    <div class="modal fade" id="quick360Modal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 rounded-4 overflow-hidden shadow-lg">
+                <div class="modal-header bg-dark text-white py-2 px-4">
+                    <h6 class="modal-title fw-bold mb-0" id="quick360ModalTitle"><i class="bi bi-arrow-repeat me-1"></i> Xem Xoay 360°</h6>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close" onclick="if(window._quick360Instance) window._quick360Instance.stopAutoSpin();"></button>
+                </div>
+                <div class="modal-body p-4 bg-white" id="quick360ViewerBox">
+                    <div class="v360-stage mb-3">
+                        <span class="v360-hint"><i class="bi bi-arrows-move me-1"></i> Kéo để xoay 360°</span>
+                        <span class="v360-angle-badge">0°</span>
+                        <img src="/images/products/placeholder-phone.svg" alt="360 view" class="v360-img" />
+                        <div class="v360-ring"></div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <input type="range" class="form-range v360-slider flex-grow-1" min="0" max="359" value="0" />
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div class="btn-group btn-group-sm">
+                            <button type="button" class="btn btn-outline-secondary" data-v360-preset="0">Trước (0°)</button>
+                            <button type="button" class="btn btn-outline-secondary" data-v360-preset="90">Phải (90°)</button>
+                            <button type="button" class="btn btn-outline-secondary" data-v360-preset="180">Sau (180°)</button>
+                            <button type="button" class="btn btn-outline-secondary" data-v360-preset="270">Trái (270°)</button>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill v360-auto-btn"><i class="bi bi-arrow-repeat"></i> Xoay 360°</button>
+                            <button type="button" class="btn btn-outline-dark btn-sm rounded-pill v360-zoom-btn"><i class="bi bi-zoom-in"></i> Phóng to</button>
+                        </div>
+                    </div>
+                    <div class="v360-thumbs mt-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cute Bé AI TechCare & Chat Trực Tiếp Với Nhân Viên -->
+    <button type="button" id="tcChatFab" class="tc-chat-fab" title="Chat Bé AI &amp; Nhân viên TechCare">
+        <span class="tc-chat-fab-badge">AI ✨</span>
+        <svg viewBox="0 0 64 64" width="42" height="42" aria-hidden="true">
+            <!-- Tai mèo/ăng-ten cute -->
+            <path d="M16 24 L14 10 L26 18 Z" fill="#fde047" stroke="#fff" stroke-width="2" stroke-linejoin="round" />
+            <path d="M48 24 L50 10 L38 18 Z" fill="#fde047" stroke="#fff" stroke-width="2" stroke-linejoin="round" />
+            <circle cx="32" cy="8" r="3.5" fill="#f472b6" />
+            <line x1="32" y1="11.5" x2="32" y2="17" stroke="#fff" stroke-width="2.5" stroke-linecap="round" />
+            <!-- Đầu tròn cute -->
+            <rect x="12" y="16" width="40" height="34" rx="17" fill="#ffffff" />
+            <rect x="17" y="22" width="30" height="20" rx="10" fill="#1e1b4b" />
+            <!-- Đôi mắt long lanh -->
+            <circle cx="25" cy="31" r="3.5" fill="#38bdf8" />
+            <circle cx="26" cy="29.8" r="1.2" fill="#ffffff" />
+            <circle cx="39" cy="31" r="3.5" fill="#38bdf8" />
+            <circle cx="40" cy="29.8" r="1.2" fill="#ffffff" />
+            <!-- Má hồng & nụ cười -->
+            <ellipse cx="21" cy="36" rx="2.8" ry="1.6" fill="#f472b6" opacity="0.8" />
+            <ellipse cx="43" cy="36" rx="2.8" ry="1.6" fill="#f472b6" opacity="0.8" />
+            <path d="M28 36 Q32 40 36 36" fill="none" stroke="#f472b6" stroke-width="2" stroke-linecap="round" />
+        </svg>
+    </button>
+
+    <div id="tcChatPanel" class="tc-chat-panel">
+        <div class="tc-chat-header">
+            <div class="d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="bg-white rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="width: 38px; height: 38px;">
+                        <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true">
+                            <path d="M16 24 L14 10 L26 18 Z" fill="#f59e0b" />
+                            <path d="M48 24 L50 10 L38 18 Z" fill="#f59e0b" />
+                            <rect x="12" y="16" width="40" height="34" rx="17" fill="#eff6ff" stroke="#3b82f6" stroke-width="2" />
+                            <circle cx="25" cy="31" r="3" fill="#2563eb" />
+                            <circle cx="39" cy="31" r="3" fill="#2563eb" />
+                            <ellipse cx="20" cy="36" rx="2.8" ry="1.6" fill="#f472b6" />
+                            <ellipse cx="44" cy="36" rx="2.8" ry="1.6" fill="#f472b6" />
+                            <path d="M28 36 Q32 40 36 36" fill="none" stroke="#ec4899" stroke-width="2" stroke-linecap="round" />
+                        </svg>
+                    </div>
+                    <div class="lh-1">
+                        <div class="fw-bold small">Bé Mochi AI &amp; CSKH TechCare ✨</div>
+                        <div style="font-size: 0.68rem;" class="opacity-90">Tư vấn dữ liệu TechCare &amp; Chat Nhân viên</div>
+                    </div>
+                </div>
+                <button type="button" id="tcChatClose" class="btn btn-sm text-white p-0"><i class="bi bi-x-lg"></i></button>
+            </div>
+
+            <div class="tc-chat-tabs">
+                <button type="button" class="tc-chat-tab-btn active" id="tcTabAiBtn" data-mode="ai">
+                    🤖 Bé AI TechCare
+                </button>
+                <button type="button" class="tc-chat-tab-btn" id="tcTabStaffBtn" data-mode="staff">
+                    👩‍💼 Nhắn Nhân Viên
+                </button>
+            </div>
+        </div>
+
+        <!-- Mode 1: Bé AI TechCare -->
+        <div id="tcAiPane" class="d-flex flex-column flex-grow-1 overflow-hidden">
+            <div id="tcChatMessages" class="tc-chat-messages">
+                <div class="tc-msg-bot">
+                    Dạ chào bạn yêu nha! 💙✨ Mình là <strong>Bé Mochi AI</strong> của TechCare! Mình chỉ tư vấn trong dữ liệu TechCare (sản phẩm xoay 360°, giá bán, phí ship giao đến nhà, sửa đến nhà nhận, check bảo hành &amp; Game QR).<br/>
+                    <button type="button" class="btn btn-link btn-sm p-0 text-primary fw-bold text-decoration-none mt-1" onclick="window.switchTechCareChatMode('staff')">
+                        💬 Bấm vào đây để nhắn trực tiếp với Nhân viên &rarr;
+                    </button>
+                </div>
+                <div class="d-flex flex-wrap gap-1">
+                    <button type="button" class="btn btn-outline-primary btn-sm rounded-pill tc-chat-chip" style="font-size: 0.72rem;">Galaxy A57 giá bao nhiêu?</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm rounded-pill tc-chat-chip" style="font-size: 0.72rem;">Phí ship giao đến nhà tính sao?</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm rounded-pill tc-chat-chip" style="font-size: 0.72rem;">Kiểm tra bảo hành</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm rounded-pill tc-chat-chip" style="font-size: 0.72rem;">Mã giảm giá &amp; Game QR</button>
+                </div>
+            </div>
+            <form id="tcChatForm" class="p-2 border-top bg-white d-flex gap-2">
+                <input type="text" id="tcChatInput" class="form-control form-control-sm rounded-pill px-3" placeholder="Hỏi Bé AI về máy 360°, ship, bảo hành..." autocomplete="off" />
+                <button type="submit" class="btn btn-primary btn-sm rounded-circle px-2"><i class="bi bi-send-fill"></i></button>
+            </form>
+        </div>
+
+        <!-- Mode 2: Nhắn Trực Tiếp Với Nhân Viên TechCare (Theo giờ làm việc cố định 08:00 - 21:30) -->
+        <div id="tcStaffPane" class="d-none flex-column flex-grow-1 overflow-hidden">
+            <div class="px-3 py-1 bg-success-subtle border-bottom d-flex justify-content-between align-items-center" style="font-size: 0.74rem;" id="tcStaffHoursBar">
+                <span id="tcStaffHoursBadge" class="fw-bold text-success">🕒 Giờ làm việc: 08:00 - 21:30</span>
+                <span id="tcStaffStatusPill" class="badge bg-success rounded-pill" style="font-size: 0.66rem;">Đang trực</span>
+            </div>
+            <div class="px-2 py-2 border-bottom bg-light d-flex gap-1">
+                <input type="text" id="tcStaffCustName" class="form-control form-control-sm rounded-pill px-2" placeholder="Tên bạn..." value="@(User.Identity?.IsAuthenticated == true ? User.FindFirst(ClaimTypes.GivenName)?.Value : "")" />
+                <input type="text" id="tcStaffCustPhone" class="form-control form-control-sm rounded-pill px-2" placeholder="SĐT liên hệ..." />
+            </div>
+            <div id="tcStaffMessages" class="tc-chat-messages">
+                <div class="tc-msg-staff">
+                    👩‍💼 <strong>Nhân viên TechCare</strong> hỗ trợ trực tiếp trong khung giờ làm việc <strong>08:00 - 21:30 hàng ngày</strong>! Bạn cần tư vấn đơn hàng, sửa chữa hay kiểm tra máy cứ nhắn tại đây nha.
+                </div>
+            </div>
+            <form id="tcStaffForm" class="p-2 border-top bg-white d-flex gap-2">
+                <input type="text" id="tcStaffInput" class="form-control form-control-sm rounded-pill px-3" placeholder="Nhắn tin cho nhân viên TechCare..." autocomplete="off" />
+                <button type="submit" id="tcStaffSendBtn" class="btn btn-success btn-sm rounded-circle px-2"><i class="bi bi-send-fill"></i></button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Bootstrap Bundle JS -->
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/viewer360.js" asp-append-version="true"></script>
+    <script src="~/js/chatbot.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

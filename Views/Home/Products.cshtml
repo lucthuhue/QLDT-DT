@@ -1,0 +1,212 @@
+@model List<QLDT_DT.Models.Product>
+@{
+    ViewData["Title"] = "Danh sách sản phẩm công nghệ & Phụ kiện";
+    var categories = ViewBag.Categories as List<QLDT_DT.Models.Category> ?? new List<QLDT_DT.Models.Category>();
+    var brands = ViewBag.Brands as List<QLDT_DT.Models.Brand> ?? new List<QLDT_DT.Models.Brand>();
+    string? currentCategory = ViewBag.CurrentCategory;
+    string? currentBrand = ViewBag.CurrentBrand;
+    string? currentSort = ViewBag.Sort;
+    string? currentSearch = ViewBag.Search;
+    decimal? minPrice = ViewBag.MinPrice;
+    decimal? maxPrice = ViewBag.MaxPrice;
+    int currentPage = ViewBag.CurrentPage ?? 1;
+    int totalPages = ViewBag.TotalPages ?? 1;
+    int totalItems = ViewBag.TotalItems ?? 0;
+}
+
+<div class="container py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a asp-action="Index">Trang chủ</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Tất cả sản phẩm</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4">
+        <!-- Filter Sidebar -->
+        <div class="col-lg-3">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white sticky-top" style="top: 80px;">
+                <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom flex-nowrap gap-2">
+                    <h6 class="fw-bold text-dark mb-0 text-nowrap d-flex align-items-center" style="white-space: nowrap;">
+                        <i class="bi bi-funnel-fill text-primary me-2"></i>Bộ Lọc Tìm Kiếm
+                    </h6>
+                    <a asp-action="Products" class="small text-danger text-decoration-none text-nowrap ms-auto" style="white-space: nowrap;">
+                        Xóa bộ lọc
+                    </a>
+                </div>
+
+                <form asp-action="Products" method="get">
+                    <!-- Danh mục -->
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-uppercase text-secondary">Danh mục sản phẩm</label>
+                        <div class="d-flex flex-column gap-1">
+                            <a asp-action="Products" asp-route-brand="@currentBrand" asp-route-sort="@currentSort" class="small text-decoration-none p-1 rounded-2 @(string.IsNullOrEmpty(currentCategory) ? "fw-bold text-primary bg-primary-subtle" : "text-secondary")">
+                                Tất cả danh mục
+                            </a>
+                            @foreach (var c in categories)
+                            {
+                                <a asp-action="Products" asp-route-category="@c.Slug" asp-route-brand="@currentBrand" asp-route-sort="@currentSort" class="small text-decoration-none p-1 rounded-2 @(currentCategory == c.Slug ? "fw-bold text-primary bg-primary-subtle" : "text-secondary")">
+                                    <i class="bi @c.Icon me-1"></i> @c.Name
+                                </a>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Thương hiệu -->
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-uppercase text-secondary">Thương hiệu</label>
+                        <div class="d-flex flex-wrap gap-1">
+                            @foreach (var b in brands)
+                            {
+                                <a asp-action="Products" asp-route-category="@currentCategory" asp-route-brand="@b.Name" asp-route-sort="@currentSort" class="badge @(currentBrand?.ToLower() == b.Name.ToLower() ? "bg-primary text-white" : "bg-light text-dark border") text-decoration-none p-2 rounded-pill">
+                                    @b.Name
+                                </a>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Mức giá -->
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-uppercase text-secondary">Khoảng giá (VNĐ)</label>
+                        <input type="hidden" name="category" value="@currentCategory" />
+                        <input type="hidden" name="brand" value="@currentBrand" />
+                        <input type="hidden" name="sort" value="@currentSort" />
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <input type="number" name="minPrice" value="@minPrice" class="form-control form-control-sm" placeholder="Từ..." />
+                            </div>
+                            <div class="col-6">
+                                <input type="number" name="maxPrice" value="@maxPrice" class="form-control form-control-sm" placeholder="Đến..." />
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-outline-primary btn-sm w-100 rounded-pill">Áp dụng giá</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Product Grid -->
+        <div class="col-lg-9">
+            <!-- Header bar with sorting -->
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4 bg-white p-3 rounded-4 shadow-sm border">
+                <div>
+                    <span class="fw-bold text-dark">Hiển thị @totalItems sản phẩm</span>
+                    @if (!string.IsNullOrEmpty(currentSearch))
+                    {
+                        <span class="text-secondary small"> cho từ khóa: "<strong>@currentSearch</strong>"</span>
+                    }
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="small text-secondary fw-semibold">Sắp xếp:</span>
+                    <form asp-action="Products" method="get" class="d-inline">
+                        <input type="hidden" name="category" value="@currentCategory" />
+                        <input type="hidden" name="brand" value="@currentBrand" />
+                        <input type="hidden" name="minPrice" value="@minPrice" />
+                        <input type="hidden" name="maxPrice" value="@maxPrice" />
+                        <input type="hidden" name="search" value="@currentSearch" />
+                        <select name="sort" class="form-select form-select-sm rounded-pill" onchange="this.form.submit()">
+                            <option value="" selected="@(string.IsNullOrEmpty(currentSort))">Nổi bật nhất</option>
+                            <option value="price-asc" selected="@(currentSort == "price-asc")">Giá tăng dần</option>
+                            <option value="price-desc" selected="@(currentSort == "price-desc")">Giá giảm dần</option>
+                            <option value="newest" selected="@(currentSort == "newest")">Hàng mới về</option>
+                        </select>
+                    </form>
+                </div>
+            </div>
+
+            @if (!Model.Any())
+            {
+                <div class="card border-0 shadow-sm rounded-4 p-5 text-center bg-white">
+                    <div class="text-secondary opacity-50 mb-3"><i class="bi bi-search" style="font-size: 3rem;"></i></div>
+                    <h5 class="fw-bold text-dark">Không tìm thấy sản phẩm phù hợp!</h5>
+                    <p class="text-secondary small">Vui lòng thử lại với mức giá hoặc từ khóa khác.</p>
+                    <div>
+                        <a asp-action="Products" class="btn btn-primary rounded-pill px-4">Xem tất cả sản phẩm</a>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="row g-3">
+                    @foreach (var p in Model)
+                    {
+                        <div class="col-md-4 col-sm-6">
+                            <div class="product-card">
+                                <div class="product-card-img-wrap">
+                                    @if (p.OriginalPrice > p.SalePrice)
+                                    {
+                                        var discountPercent = (int)Math.Round((1 - (p.SalePrice / p.OriginalPrice)) * 100);
+                                        <span class="badge-sale">-@discountPercent%</span>
+                                    }
+                                    <button type="button" class="btn btn-light btn-sm border shadow-sm rounded-pill position-absolute top-0 end-0 m-2 px-2 py-1 fw-bold text-primary" style="font-size: 0.7rem; z-index: 2;" onclick="openQuick360Modal('@Html.Raw(p.Name.Replace("'", "\\'"))', '@p.ImageUrl', '@Html.Raw((p.Gallery360Images ?? "[]").Replace("'", "\\'"))')" title="Xem xoay 360 độ">
+                                        <i class="bi bi-arrow-repeat"></i> 360°
+                                    </button>
+                                    <a asp-action="Detail" asp-route-id="@p.Id" class="w-100 text-center">
+                                        <img src="@p.ImageUrl" alt="@p.Name" class="product-card-img" onerror="this.onerror=null;this.src='/images/products/placeholder-phone.svg';" />
+                                    </a>
+                                </div>
+                                <div class="p-3 d-flex flex-column flex-grow-1">
+                                    <span class="badge bg-light text-primary border align-self-start mb-2" style="font-size: 0.7rem;">@p.Brand?.Name</span>
+                                    <h6 class="fw-bold text-dark mb-2 line-clamp-2" style="min-height: 42px;">
+                                        <a asp-action="Detail" asp-route-id="@p.Id" class="text-dark text-decoration-none">@p.Name</a>
+                                    </h6>
+                                    <div class="d-flex flex-wrap gap-1 mb-3">
+                                        @if (!string.IsNullOrEmpty(p.RAM))
+                                        {
+                                            <span class="spec-chip"><i class="bi bi-memory text-primary"></i> @p.RAM</span>
+                                        }
+                                        @if (!string.IsNullOrEmpty(p.Storage))
+                                        {
+                                            <span class="spec-chip"><i class="bi bi-device-hdd text-info"></i> @p.Storage</span>
+                                        }
+                                    </div>
+                                    <div class="mt-auto">
+                                        <div class="d-flex align-items-baseline gap-2 mb-2">
+                                            <span class="fs-5 fw-bold text-danger price-display">
+                                                @p.SalePrice.ToString("N0") <span class="currency-vnd">₫</span>
+                                            </span>
+                                            @if (p.OriginalPrice > p.SalePrice)
+                                            {
+                                                <span class="text-secondary small text-decoration-line-through price-display">
+                                                    @p.OriginalPrice.ToString("N0") ₫
+                                                </span>
+                                            }
+                                        </div>
+                                        <div class="d-flex gap-2">
+                                            <a asp-action="Detail" asp-route-id="@p.Id" class="btn btn-outline-primary btn-sm flex-grow-1 rounded-pill fw-semibold">
+                                                Chi tiết
+                                            </a>
+                                            <form asp-controller="Cart" asp-action="AddToCart" method="post">
+                                                <input type="hidden" name="productId" value="@p.Id" />
+                                                <input type="hidden" name="quantity" value="1" />
+                                                <button type="submit" class="btn btn-primary btn-sm rounded-circle px-2" title="Thêm vào giỏ">
+                                                    <i class="bi bi-cart-plus"></i>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <!-- Pagination -->
+                @if (totalPages > 1)
+                {
+                    <nav class="mt-4 d-flex justify-content-center">
+                        <ul class="pagination pagination-sm">
+                            @for (int i = 1; i <= totalPages; i++)
+                            {
+                                <li class="page-item @(currentPage == i ? "active" : "")">
+                                    <a class="page-link" asp-action="Products" asp-route-page="@i" asp-route-category="@currentCategory" asp-route-brand="@currentBrand" asp-route-minPrice="@minPrice" asp-route-maxPrice="@maxPrice" asp-route-sort="@currentSort" asp-route-search="@currentSearch">@i</a>
+                                </li>
+                            }
+                        </ul>
+                    </nav>
+                }
+            }
+        </div>
+    </div>
+</div>

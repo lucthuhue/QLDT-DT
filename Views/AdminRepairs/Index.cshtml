@@ -1,0 +1,97 @@
+@model List<QLDT_DT.Models.RepairRequest>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Quản Lý Yêu Cầu Sửa Chữa & Bảo Hành";
+    string? currentStatus = ViewBag.CurrentStatus;
+    string? currentSearch = ViewBag.SearchTerm;
+    bool isAdmin = User.IsInRole("Admin");
+}
+
+<div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h5 class="fw-bold text-dark mb-1"><i class="bi bi-tools text-primary me-2"></i> Danh Sách Phiếu Tiếp Nhận Máy (@Model.Count)</h5>
+            <p class="text-secondary small mb-0">Theo dõi tiến độ kỹ thuật, linh kiện thay thế và chi phí sửa chữa toàn hệ thống TechCare</p>
+        </div>
+        @if (isAdmin)
+        {
+            <div class="d-flex gap-2">
+                <a asp-action="Branches" class="btn btn-outline-danger btn-sm rounded-pill px-3">
+                    <i class="bi bi-geo-alt-fill me-1"></i> Quản lý Chi nhánh (Admin)
+                </a>
+                <a asp-action="Services" class="btn btn-outline-warning btn-sm rounded-pill px-3 text-dark">
+                    <i class="bi bi-wrench me-1"></i> Bảng giá dịch vụ (Admin)
+                </a>
+            </div>
+        }
+    </div>
+
+    <!-- Filter tabs -->
+    <div class="d-flex gap-1 overflow-auto pb-2 mb-3 border-bottom">
+        <a asp-action="Index" class="btn btn-sm @(string.IsNullOrEmpty(currentStatus) ? "btn-primary" : "btn-light") rounded-pill px-3">Tất cả</a>
+        <a asp-action="Index" asp-route-status="TiepNhan" class="btn btn-sm @(currentStatus == "TiepNhan" ? "btn-primary" : "btn-light") rounded-pill px-3">Tiếp nhận mới</a>
+        <a asp-action="Index" asp-route-status="KiemTra" class="btn btn-sm @(currentStatus == "KiemTra" ? "btn-primary" : "btn-light") rounded-pill px-3">Đang kiểm tra</a>
+        <a asp-action="Index" asp-route-status="DangSua" class="btn btn-sm @(currentStatus == "DangSua" ? "btn-primary" : "btn-light") rounded-pill px-3">Đang sửa chữa</a>
+        <a asp-action="Index" asp-route-status="DaSuaXong" class="btn btn-sm @(currentStatus == "DaSuaXong" ? "btn-primary" : "btn-light") rounded-pill px-3">Đã xong & QC</a>
+        <a asp-action="Index" asp-route-status="DaTraKhach" class="btn btn-sm @(currentStatus == "DaTraKhach" ? "btn-primary" : "btn-light") rounded-pill px-3">Đã trả khách</a>
+    </div>
+
+    <!-- Search form -->
+    <form asp-action="Index" method="get" class="row g-2 mb-3">
+        <input type="hidden" name="status" value="@currentStatus" />
+        <div class="col-md-6">
+            <input type="text" name="search" value="@currentSearch" class="form-control form-control-sm rounded-pill px-3" placeholder="Tìm theo Mã phiếu (SC-...), Tên khách, SĐT, Model máy..." />
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-outline-primary btn-sm w-100 rounded-pill">Tìm kiếm</button>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>Mã phiếu</th>
+                    <th>Khách hàng</th>
+                    <th>Thiết bị & Lỗi</th>
+                    <th>Chi nhánh</th>
+                    <th>Dịch vụ yêu cầu</th>
+                    <th>Chi phí</th>
+                    <th>Ngày hẹn trả</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Hành động</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    <tr>
+                        <td class="fw-bold text-primary">
+                            <a asp-action="Details" asp-route-id="@r.Id">@r.RequestCode</a>
+                        </td>
+                        <td>
+                            <div class="fw-semibold text-dark">@r.CustomerName</div>
+                            <div class="text-secondary" style="font-size: 0.725rem;">@r.CustomerPhone</div>
+                        </td>
+                        <td>
+                            <div class="fw-bold text-dark">@r.DeviceModel</div>
+                            <div class="text-danger text-truncate" style="max-width: 180px; font-size: 0.725rem;">@r.IssueDescription</div>
+                        </td>
+                        <td class="small text-secondary">@(r.Branch?.Name ?? "TechCare Showroom")</td>
+                        <td><span class="badge bg-light text-dark border">@(r.Service?.ServiceName ?? "Sửa chữa theo yêu cầu")</span></td>
+                        <td class="fw-bold text-danger price-display">@r.FinalCost.ToString("N0") ₫</td>
+                        <td class="text-secondary">@r.ExpectedReturnDate.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>
+                            <span class="badge bg-warning-subtle text-warning border">@r.Status</span>
+                        </td>
+                        <td class="text-end">
+                            <a asp-action="Details" asp-route-id="@r.Id" class="btn btn-outline-primary btn-sm rounded-circle px-2" title="Cập nhật tiến độ">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

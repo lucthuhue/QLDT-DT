@@ -1,0 +1,63 @@
+@model List<QLDT_DT.Models.StockReceipt>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Lịch Sử Phiếu Nhập Kho Hàng Hóa";
+}
+
+<div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom flex-wrap gap-2">
+        <div>
+            <h5 class="fw-bold text-dark mb-1"><i class="bi bi-journal-text text-primary me-2"></i> Lịch Sử Phiếu Nhập Kho (@Model.Count)</h5>
+            <p class="text-secondary small mb-0">Quản lý hóa đơn nhập hàng từ Synnex FPT, Samsung Vina, Digiworld...</p>
+        </div>
+        <div class="d-flex gap-2">
+            @if (User.IsInRole("Admin"))
+            {
+                <a asp-action="CreateReceipt" class="btn btn-primary rounded-pill px-3 fw-bold">
+                    <i class="bi bi-box-arrow-in-down me-1"></i> Tạo Phiếu Nhập Hàng Mới (Admin)
+                </a>
+            }
+            <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-3">
+                <i class="bi bi-box-seam me-1"></i> Xem Báo Cáo Tồn Kho
+            </a>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>Mã phiếu nhập</th>
+                    <th>Nhà cung cấp</th>
+                    <th>Người lập phiếu</th>
+                    <th>Ngày nhập</th>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <th class="text-end">Tổng giá trị nhập</th>
+                    }
+                    <th>Ghi chú</th>
+                    <th>Trạng thái</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    <tr>
+                        <td class="fw-bold text-primary">@r.ReceiptCode</td>
+                        <td class="fw-semibold text-dark">@(r.Supplier?.Name ?? "Nhà cung cấp đối tác")</td>
+                        <td class="text-secondary">@r.CreatedBy</td>
+                        <td class="text-secondary">@r.ReceiptDate.ToString("dd/MM/yyyy HH:mm")</td>
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <td class="text-end fw-bold text-danger price-display">@r.TotalAmount.ToString("N0") ₫</td>
+                        }
+                        <td class="text-muted small">@(string.IsNullOrEmpty(r.Notes) ? "Không có ghi chú" : r.Notes)</td>
+                        <td>
+                            <span class="badge bg-success-subtle text-success">@r.Status</span>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

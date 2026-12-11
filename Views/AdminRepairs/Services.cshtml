@@ -1,0 +1,102 @@
+@model List<QLDT_DT.Models.RepairService>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Quản Lý Bảng Giá Dịch Vụ Sửa Chữa Niêm Yết";
+}
+
+<div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom flex-wrap gap-2">
+        <div>
+            <h5 class="fw-bold text-dark mb-1"><i class="bi bi-wrench-adjustable text-warning me-2"></i> Bảng Giá Dịch Vụ Kỹ Thuật Niêm Yết</h5>
+            <p class="text-secondary small mb-0">Thiết lập chi phí thay linh kiện, thời gian xử lý và bảo hành hiển thị công khai</p>
+        </div>
+        <button type="button" class="btn btn-primary rounded-pill px-3 fw-bold" data-bs-toggle="modal" data-bs-target="#createServiceModal">
+            <i class="bi bi-plus-circle me-1"></i> Thêm Dịch Vụ Mới
+        </button>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>Tên dịch vụ kỹ thuật</th>
+                    <th>Dòng thiết bị áp dụng</th>
+                    <th>Thời gian dự tính</th>
+                    <th>Chính sách bảo hành</th>
+                    <th class="text-end">Chi phí niêm yết</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Hành động</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Model)
+                {
+                    <tr>
+                        <td class="fw-bold text-dark">@s.ServiceName</td>
+                        <td><span class="badge bg-light text-dark border">@s.DeviceType</span></td>
+                        <td><i class="bi bi-stopwatch text-warning me-1"></i> @s.EstimatedTime</td>
+                        <td><i class="bi bi-shield-check text-success me-1"></i> @s.WarrantyPeriod</td>
+                        <td class="text-end fw-bold text-danger price-display">@s.EstimatedCost.ToString("N0") ₫</td>
+                        <td>
+                            <span class="badge @(s.IsActive ? "bg-success-subtle text-success" : "bg-secondary-subtle text-secondary")">
+                                @(s.IsActive ? "Đang phục vụ" : "Tạm ngưng")
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <form asp-action="ToggleService" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@s.Id" />
+                                <button type="submit" class="btn btn-sm @(s.IsActive ? "btn-outline-warning" : "btn-outline-success") rounded-pill px-3">
+                                    @(s.IsActive ? "Tạm ngưng" : "Kích hoạt lại")
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal Thêm Dịch Vụ Mới -->
+<div class="modal fade" id="createServiceModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4 p-4">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="fw-bold text-dark mb-0">Thêm Dịch Vụ Sửa Chữa Mới</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="CreateService" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-secondary">Tên dịch vụ <span class="text-danger">*</span></label>
+                        <input type="text" name="ServiceName" class="form-control" placeholder="VD: Thay Pin iPhone 16 Pro Max dung lượng cao" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-secondary">Dòng thiết bị áp dụng <span class="text-danger">*</span></label>
+                        <input type="text" name="DeviceType" class="form-control" placeholder="VD: iPhone 16 Series" required />
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold text-secondary">Chi phí ước tính (VNĐ) <span class="text-danger">*</span></label>
+                            <input type="number" name="EstimatedCost" class="form-control" placeholder="850000" required />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold text-secondary">Thời gian xử lý</label>
+                            <input type="text" name="EstimatedTime" class="form-control" value="30 - 60 phút (Lấy ngay)" required />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-secondary">Thời gian bảo hành linh kiện</label>
+                        <input type="text" name="WarrantyPeriod" class="form-control" value="12 tháng đổi mới" required />
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">Lưu Dịch Vụ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,110 @@
+@model QLDT_DT.Models.RepairRequest
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Cập Nhật Phiếu Sửa Chữa: " + Model.TicketCode;
+}
+
+<div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom flex-wrap gap-2">
+        <div>
+            <h5 class="fw-bold text-dark mb-1"><i class="bi bi-tools text-primary me-2"></i> Phiếu Sửa Chữa: @Model.TicketCode</h5>
+            <span class="text-secondary small">Ngày nhận: @Model.CreatedAt.ToString("dd/MM/yyyy HH:mm:ss")</span>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Quay lại danh sách</a>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <!-- Thông tin máy & khách hàng -->
+        <div class="col-md-6">
+            <div class="border rounded-4 p-3 bg-light h-100">
+                <h6 class="fw-bold text-dark mb-3"><i class="bi bi-phone text-primary me-2"></i> Thông Tin Khách Hàng & Thiết Bị</h6>
+                <table class="table table-sm table-borderless small mb-0">
+                    <tr>
+                        <td class="text-secondary" style="width: 35%;">Họ tên khách:</td>
+                        <td class="fw-bold text-dark">@Model.CustomerName</td>
+                    </tr>
+                    <tr>
+                        <td class="text-secondary">Số điện thoại:</td>
+                        <td class="fw-bold text-dark">@Model.PhoneNumber</td>
+                    </tr>
+                    <tr>
+                        <td class="text-secondary">Thiết bị cần sửa:</td>
+                        <td class="fw-bold text-primary">@Model.DeviceModel</td>
+                    </tr>
+                    <tr>
+                        <td class="text-secondary">Số Serial/IMEI:</td>
+                        <td class="text-dark">@(string.IsNullOrEmpty(Model.IMEI) ? "Chưa ghi nhận" : Model.IMEI)</td>
+                    </tr>
+                    <tr>
+                        <td class="text-secondary">Chi nhánh tiếp nhận:</td>
+                        <td class="text-dark">@(Model.Branch?.Name)</td>
+                    </tr>
+                    <tr>
+                        <td class="text-secondary">Dịch vụ chỉ định:</td>
+                        <td class="fw-semibold">@(Model.Service?.ServiceName ?? "Kiểm tra tổng quát")</td>
+                    </tr>
+                    <tr>
+                        <td class="text-secondary">Giao nhận máy:</td>
+                        <td class="fw-bold @(Model.ServiceDeliveryType == "HomePickup" ? "text-danger" : "text-primary")">
+                            @(Model.ServiceDeliveryType == "HomePickup" ? $"Đến nhà nhận ({Model.DistanceKm:0.#} km - Phí: {Model.PickupFee:N0} ₫)" : "Tại chi nhánh")
+                        </td>
+                    </tr>
+                    @if (Model.ServiceDeliveryType == "HomePickup")
+                    {
+                        <tr>
+                            <td class="text-secondary">Địa chỉ đến nhà nhận:</td>
+                            <td class="text-dark fw-semibold">@Model.PickupAddress</td>
+                        </tr>
+                    }
+                    <tr>
+                        <td class="text-secondary">Mô tả lỗi của khách:</td>
+                        <td class="text-danger fw-semibold">@Model.IssueDescription</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- Cập nhật tiến độ & Ghi chú kỹ thuật viên -->
+        <div class="col-md-6">
+            <div class="border rounded-4 p-3 bg-light h-100">
+                <h6 class="fw-bold text-dark mb-3"><i class="bi bi-wrench-adjustable text-success me-2"></i> Cập Nhật Tiến Độ Sửa Chữa</h6>
+                
+                <form asp-action="UpdateStatus" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-secondary">Trạng thái tiến độ xử lý:</label>
+                        <select name="status" class="form-select form-select-sm">
+                            <option value="TiepNhan" selected="@(Model.Status == "TiepNhan")">1. Tiếp nhận máy</option>
+                            <option value="KiemTra" selected="@(Model.Status == "KiemTra")">2. Kỹ thuật đang kiểm tra linh kiện</option>
+                            <option value="DangSua" selected="@(Model.Status == "DangSua")">3. Đang sửa chữa / Ép kính</option>
+                            <option value="DaSuaXong" selected="@(Model.Status == "DaSuaXong")">4. Đã sửa xong & Kiểm tra chất lượng (QC)</option>
+                            <option value="DaTraKhach" selected="@(Model.Status == "DaTraKhach")">5. Đã trả khách & Thu tiền</option>
+                            <option value="Huy" selected="@(Model.Status == "Huy")">Đã hủy tiếp nhận</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-secondary">Nhân viên / Kỹ thuật viên phụ trách:</label>
+                        <input type="text" name="assignedStaffName" value="@(Model.AssignedStaffName ?? User.Identity?.Name)" class="form-control form-control-sm" placeholder="VD: Lê Văn Đức (Kỹ thuật viên)" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-secondary">Ghi chú của Kỹ thuật viên (Khách sẽ đọc được khi tra cứu):</label>
+                        <textarea name="technicianNotes" class="form-control form-control-sm" rows="3" placeholder="Ghi chú chi tiết kết quả kiểm tra, thay thế linh kiện...">@Model.TechnicianNotes</textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-secondary">Tổng chi phí thanh toán cuối cùng (VNĐ):</label>
+                        <input type="number" name="finalCost" value="@Model.FinalCost" class="form-control form-control-sm fw-bold text-danger" />
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4 fw-bold shadow-sm">
+                        <i class="bi bi-save me-1"></i> Lưu Cập Nhật Tiến Độ
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

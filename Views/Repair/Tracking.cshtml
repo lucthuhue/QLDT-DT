@@ -1,0 +1,242 @@
+@model QLDT_DT.Models.RepairRequest
+@{
+    ViewData["Title"] = "Tra cứu tiến độ sửa chữa trực tuyến";
+    string? searchCode = ViewBag.SearchCode;
+    string? searchPhone = ViewBag.SearchPhone;
+    var repairsList = ViewBag.RepairsList as List<QLDT_DT.Models.RepairRequest> ?? new List<QLDT_DT.Models.RepairRequest>();
+
+    // Trạng thái: TiepNhan, KiemTra, DangSua, DaSuaXong, DaTraKhach, Huy
+    int currentStep = 1;
+    if (Model != null)
+    {
+        currentStep = Model.Status switch
+        {
+            "TiepNhan" => 1,
+            "KiemTra" => 2,
+            "DangSua" => 3,
+            "DaSuaXong" => 4,
+            "DaTraKhach" => 5,
+            _ => 1
+        };
+    }
+}
+
+<div class="container py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+            <li class="breadcrumb-item"><a asp-action="Index">Sửa chữa</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Tra cứu tiến độ</li>
+        </ol>
+    </nav>
+
+    <!-- Search Box Card -->
+    <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 bg-white mb-4 text-center">
+        <h3 class="fw-bold text-dark mb-2"><i class="bi bi-search text-primary me-2"></i> Tra Cứu Tiến Độ Sửa Chữa Thiết Bị</h3>
+        <p class="text-secondary small mb-4">Nhập mã phiếu sửa chữa (VD: <code>SC-20261120-001</code>) hoặc số điện thoại đăng ký tiếp nhận máy</p>
+
+        <form asp-action="Tracking" method="get" class="row g-2 justify-content-center">
+            <div class="col-md-5">
+                <input type="text" name="code" value="@searchCode" class="form-control form-control-lg rounded-pill px-4 text-uppercase" placeholder="Nhập mã phiếu (SC-XXXXXX)..." />
+            </div>
+            <div class="col-md-3">
+                <input type="text" name="phone" value="@searchPhone" class="form-control form-control-lg rounded-pill px-4" placeholder="Hoặc nhập số điện thoại..." />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary btn-lg rounded-pill w-100 fw-bold">
+                    <i class="bi bi-search me-1"></i> Tra cứu
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Kết quả nếu tìm thấy 1 phiếu cụ thể -->
+    @if (Model != null)
+    {
+        <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 bg-white mb-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pb-3 border-bottom mb-4">
+                <div>
+                    <span class="badge bg-primary fs-6 px-3 py-2 rounded-pill">Mã Phiếu: @Model.TicketCode</span>
+                    <span class="text-secondary small ms-2"><i class="bi bi-clock me-1"></i> Ngày tiếp nhận: @Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</span>
+                </div>
+                <div>
+                    <span class="badge bg-warning-subtle text-warning border px-3 py-2 rounded-pill fw-bold">
+                        Trạng thái hiện tại: @Model.Status
+                    </span>
+                </div>
+            </div>
+
+            <!-- Progress Bar Timeline 5 bước -->
+            <div class="mb-5">
+                <div class="d-flex justify-content-between position-relative text-center">
+                    <!-- Step 1 -->
+                    <div class="d-flex flex-column align-items-center" style="z-index: 2; width: 18%;">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white mb-2 @(currentStep >= 1 ? "bg-primary" : "bg-secondary")" style="width: 44px; height: 44px;">
+                            1
+                        </div>
+                        <span class="small fw-bold @(currentStep >= 1 ? "text-primary" : "text-secondary")">Tiếp Nhận Máy</span>
+                    </div>
+
+                    <!-- Step 2 -->
+                    <div class="d-flex flex-column align-items-center" style="z-index: 2; width: 18%;">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white mb-2 @(currentStep >= 2 ? "bg-primary" : "bg-secondary")" style="width: 44px; height: 44px;">
+                            2
+                        </div>
+                        <span class="small fw-bold @(currentStep >= 2 ? "text-primary" : "text-secondary")">Kiểm Tra Kỹ Thuật</span>
+                    </div>
+
+                    <!-- Step 3 -->
+                    <div class="d-flex flex-column align-items-center" style="z-index: 2; width: 18%;">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white mb-2 @(currentStep >= 3 ? "bg-primary" : "bg-secondary")" style="width: 44px; height: 44px;">
+                            3
+                        </div>
+                        <span class="small fw-bold @(currentStep >= 3 ? "text-primary" : "text-secondary")">Đang Sửa Chữa</span>
+                    </div>
+
+                    <!-- Step 4 -->
+                    <div class="d-flex flex-column align-items-center" style="z-index: 2; width: 18%;">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white mb-2 @(currentStep >= 4 ? "bg-primary" : "bg-secondary")" style="width: 44px; height: 44px;">
+                            4
+                        </div>
+                        <span class="small fw-bold @(currentStep >= 4 ? "text-primary" : "text-secondary")">Đã Sửa Xong & Test QC</span>
+                    </div>
+
+                    <!-- Step 5 -->
+                    <div class="d-flex flex-column align-items-center" style="z-index: 2; width: 18%;">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white mb-2 @(currentStep >= 5 ? "bg-success" : "bg-secondary")" style="width: 44px; height: 44px;">
+                            5
+                        </div>
+                        <span class="small fw-bold @(currentStep >= 5 ? "text-success" : "text-secondary")">Đã Trả Khách</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chi tiết thông tin thiết bị và ghi chú kỹ thuật viên -->
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="border rounded-4 p-4 h-100 bg-light">
+                        <h6 class="fw-bold text-dark mb-3"><i class="bi bi-phone text-primary me-2"></i> Thông Tin Máy & Khách Hàng</h6>
+                        <table class="table table-sm table-borderless small mb-0">
+                            <tr>
+                                <td class="text-secondary" style="width: 40%;">Khách hàng:</td>
+                                <td class="fw-bold text-dark">@Model.CustomerName (@Model.PhoneNumber)</td>
+                            </tr>
+                            <tr>
+                                <td class="text-secondary">Thiết bị:</td>
+                                <td class="fw-bold text-dark">@Model.DeviceModel</td>
+                            </tr>
+                            <tr>
+                                <td class="text-secondary">Số IMEI/Serial:</td>
+                                <td class="fw-bold text-primary">@(string.IsNullOrEmpty(Model.IMEI) ? "Chưa cung cấp" : Model.IMEI)</td>
+                            </tr>
+                            <tr>
+                                <td class="text-secondary">Chi nhánh sửa:</td>
+                                <td class="fw-bold text-dark">@(Model.Branch?.Name ?? "Trung tâm TechCare")</td>
+                            </tr>
+                            <tr>
+                                <td class="text-secondary">Địa chỉ showroom:</td>
+                                <td class="small text-secondary">@(Model.Branch?.Address)</td>
+                            </tr>
+                            <tr>
+                                <td class="text-secondary">Hình thức nhận máy:</td>
+                                <td class="fw-bold @(Model.ServiceDeliveryType == "HomePickup" ? "text-danger" : "text-primary")">
+                                    @(Model.ServiceDeliveryType == "HomePickup" ? "Nhân viên đến nhà nhận & giao trả" : "Khách mang máy đến showroom")
+                                </td>
+                            </tr>
+                            @if (Model.ServiceDeliveryType == "HomePickup")
+                            {
+                                <tr>
+                                    <td class="text-secondary">Địa chỉ đến nhà nhận:</td>
+                                    <td class="text-dark fw-semibold">@Model.PickupAddress (@Model.DistanceKm.ToString("0.#") km)</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-secondary">Phí đi lại 2 chiều:</td>
+                                    <td class="fw-bold @(Model.PickupFee == 0 ? "text-success" : "text-danger")">@(Model.PickupFee == 0 ? "Miễn phí (≤ 5 km)" : Model.PickupFee.ToString("N0") + " ₫")</td>
+                                </tr>
+                                @if (!string.IsNullOrEmpty(Model.AssignedStaffName))
+                                {
+                                    <tr>
+                                        <td class="text-secondary">Nhân viên phụ trách:</td>
+                                        <td class="fw-bold text-primary">@Model.AssignedStaffName</td>
+                                    </tr>
+                                }
+                            }
+                            <tr>
+                                <td class="text-secondary">Lỗi mô tả ban đầu:</td>
+                                <td class="text-danger fw-semibold">@Model.IssueDescription</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="border rounded-4 p-4 h-100 bg-light">
+                        <h6 class="fw-bold text-dark mb-3"><i class="bi bi-card-checklist text-success me-2"></i> Tiến Độ Xử Lý & Chi Phí</h6>
+                        
+                        <div class="mb-3">
+                            <label class="small text-secondary fw-semibold d-block">Ghi chú từ Kỹ thuật viên TechCare:</label>
+                            <div class="p-3 bg-white border rounded-3 small text-dark">
+                                @(string.IsNullOrEmpty(Model.TechnicianNotes) ? "Kỹ thuật viên đang tiến hành kiểm tra máy..." : Model.TechnicianNotes)
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                            <span class="fw-bold text-dark">Tổng chi phí dự tính:</span>
+                            <span class="fs-4 fw-bold text-danger price-display">@Model.FinalCost.ToString("N0") <span class="currency-vnd">₫</span></span>
+                        </div>
+                        <div class="small text-secondary mt-1 text-end">
+                            <i class="bi bi-clock-history me-1"></i> Dự kiến hoàn tất: @Model.ExpectedReturnDate.ToString("dd/MM/yyyy HH:mm")
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else if (repairsList.Any())
+    {
+        <!-- Danh sách phiếu tìm thấy theo SĐT -->
+        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+            <h5 class="fw-bold text-dark mb-3">Tìm thấy @repairsList.Count phiếu sửa chữa cho số điện thoại: @searchPhone</h5>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light small">
+                        <tr>
+                            <th>Mã phiếu</th>
+                            <th>Thiết bị</th>
+                            <th>Ngày nhận</th>
+                            <th>Trạng thái</th>
+                            <th>Chi phí</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in repairsList)
+                        {
+                            <tr>
+                                <td class="fw-bold text-primary">@r.TicketCode</td>
+                                <td>@r.DeviceModel</td>
+                                <td class="small text-secondary">@r.CreatedAt.ToString("dd/MM/yyyy")</td>
+                                <td><span class="badge bg-warning-subtle text-warning border">@r.Status</span></td>
+                                <td class="fw-bold text-danger price-display">@r.FinalCost.ToString("N0") ₫</td>
+                                <td>
+                                    <a asp-action="Tracking" asp-route-code="@r.TicketCode" class="btn btn-outline-primary btn-sm rounded-pill">
+                                        Xem tiến độ
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+    else if (!string.IsNullOrEmpty(searchCode) || !string.IsNullOrEmpty(searchPhone))
+    {
+        <div class="card border-0 shadow-sm rounded-4 p-5 text-center bg-white mb-4">
+            <div class="text-secondary opacity-50 mb-2"><i class="bi bi-exclamation-circle" style="font-size: 3rem;"></i></div>
+            <h5 class="fw-bold text-dark">Không tìm thấy thông tin phiếu sửa chữa!</h5>
+            <p class="text-secondary small">Vui lòng kiểm tra lại chính xác Mã phiếu (VD: <code>SC-20261120-001</code>) hoặc Số điện thoại khi giao máy.</p>
+        </div>
+    }
+</div>

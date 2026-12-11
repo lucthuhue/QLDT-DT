@@ -1,0 +1,206 @@
+@model QLDT_DT.ViewModels.ProfileViewModel
+@{
+    ViewData["Title"] = "Hồ sơ tài khoản thành viên";
+}
+
+<div class="container py-4">
+    <div class="row g-4">
+        <!-- Sidebar Profile -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white text-center">
+                <div class="mx-auto mb-3 position-relative" style="width: 88px; height: 88px;">
+                    @{
+                        var avatarFile = Model.User.Role == "Admin" ? "/images/avatar-admin.svg" : (Model.User.Role == "Staff" ? "/images/avatar-staff.svg" : "/images/avatar-customer.svg");
+                    }
+                    <img src="@avatarFile" alt="@Model.User.FullName" class="w-100 h-100 rounded-circle shadow-sm border border-3 border-primary-subtle" style="object-fit: cover;" onerror="this.src='/images/avatar-customer.svg';" />
+                </div>
+                <h5 class="fw-bold text-dark mb-1">@Model.User.FullName</h5>
+                <p class="text-secondary small mb-2">@@@Model.User.Username</p>
+                <div class="d-flex justify-content-center gap-2 mb-3">
+                    <span class="badge bg-primary px-3 py-2 rounded-pill">@Model.User.Role</span>
+                    <span class="badge bg-secondary-subtle text-secondary px-3 py-2 rounded-pill">@Model.User.Department</span>
+                </div>
+
+                <hr class="text-secondary opacity-25" />
+
+                <div class="text-start small text-secondary d-flex flex-column gap-2">
+                    <div><i class="bi bi-telephone-fill me-2 text-primary"></i> <strong>SĐT:</strong> @(Model.User.PhoneNumber ?? "Chưa cập nhật")</div>
+                    <div><i class="bi bi-envelope-fill me-2 text-primary"></i> <strong>Email:</strong> @(Model.User.Email ?? "Chưa cập nhật")</div>
+                    @if (Model.Customer != null)
+                    {
+                        <div><i class="bi bi-geo-alt-fill me-2 text-primary"></i> <strong>Địa chỉ giao hàng:</strong> @(Model.Customer.Address ?? "Chưa thiết lập")</div>
+                        <div><i class="bi bi-coin me-2 text-warning"></i> <strong>Điểm thưởng TechCare:</strong> <span class="badge bg-warning text-dark">@Model.Customer.Points điểm</span> <a asp-controller="Game" asp-action="Index" class="small ms-1">Đổi mã giảm &rarr;</a></div>
+                    }
+                </div>
+
+                <!-- Cập nhật địa chỉ mặc định -->
+                <form asp-action="UpdateProfileAddress" method="post" class="mt-3 pt-3 border-top text-start">
+                    @Html.AntiForgeryToken()
+                    <label class="form-label small fw-bold text-secondary">Cập nhật địa chỉ nhận hàng / lấy máy:</label>
+                    <div class="input-group input-group-sm">
+                        <input type="text" name="address" value="@Model.Customer?.Address" class="form-control" placeholder="Số nhà, đường, TP..." required />
+                        <button type="submit" class="btn btn-primary fw-semibold">Lưu</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Order history & Staff Order Verification -->
+        <div class="col-lg-8">
+            @if (User.IsInRole("Admin") || User.IsInRole("Staff"))
+            {
+                var pendingVerify = ViewBag.PendingVerifyOrders as List<QLDT_DT.Models.Order> ?? new List<QLDT_DT.Models.Order>();
+                <div class="card border-primary shadow-sm rounded-4 p-4 bg-white mb-4">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                        <div>
+                            <h5 class="fw-bold text-primary mb-0">
+                                <i class="bi bi-shield-check me-2"></i> Cổng Xác Thực Đơn Hàng (Tài Khoản Nhân Viên)
+                            </h5>
+                            <small class="text-secondary">Xác nhận khách đã thanh toán để tự động trừ tồn kho &amp; kích hoạt mã bảo hành</small>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a asp-controller="AdminOrders" asp-action="Index" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold">Tất cả đơn</a>
+                            <a asp-controller="AdminChat" asp-action="Index" class="btn btn-outline-info btn-sm rounded-pill px-3 fw-semibold text-dark">Chat Khách</a>
+                        </div>
+                    </div>
+
+                    @if (!pendingVerify.Any())
+                    {
+                        <div class="alert alert-success small mb-0 rounded-3">
+                            <i class="bi bi-check-circle-fill me-1"></i> Tất cả đơn hàng hợp lệ đã được nhân viên xác thực &amp; trừ kho!
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle small mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Mã đơn</th>
+                                        <th>Khách hàng</th>
+                                        <th class="text-end">Tổng tiền</th>
+                                        <th>Thanh toán</th>
+                                        <th class="text-end">Thao tác xác thực</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var po in pendingVerify)
+                                    {
+                                        <tr>
+                                            <td class="fw-bold text-primary">
+                                                <a asp-controller="AdminOrders" asp-action="Details" asp-route-id="@po.Id">@po.OrderCode</a>
+                                            </td>
+                                            <td>
+                                                <div class="fw-semibold">@po.CustomerName</div>
+                                                <div class="text-secondary" style="font-size: 0.72rem;">@po.CustomerPhone</div>
+                                            </td>
+                                            <td class="text-end fw-bold text-danger price-display">@po.FinalAmount.ToString("N0") ₫</td>
+                                            <td><span class="badge bg-warning text-dark">@po.PaymentMethod (@po.PaymentStatus)</span></td>
+                                            <td class="text-end">
+                                                <form asp-controller="AdminOrders" asp-action="VerifyAndConfirm" method="post" class="d-inline">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@po.Id" />
+                                                    <button type="submit" class="btn btn-success btn-sm rounded-pill px-3 fw-bold">
+                                                        <i class="bi bi-check2-circle me-1"></i> Xác thực &amp; Trừ kho
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            }
+
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h5 class="fw-bold text-dark mb-0"><i class="bi bi-bag-check text-primary me-2"></i> Lịch Sử Đơn Hàng TechCare</h5>
+                    <span class="badge bg-light text-dark border">@Model.Orders.Count đơn hàng</span>
+                </div>
+
+                @if (!Model.Orders.Any())
+                {
+                    <div class="text-center py-5">
+                        <i class="bi bi-cart-x fs-1 text-secondary opacity-50 mb-3 d-block"></i>
+                        <p class="text-secondary">Bạn chưa có đơn mua sắm nào tại hệ thống TechCare.</p>
+                        <a asp-controller="Home" asp-action="Products" class="btn btn-primary rounded-pill px-4">
+                            Khám phá sản phẩm công nghệ
+                        </a>
+                    </div>
+                }
+                else
+                {
+                    <div class="d-flex flex-column gap-3">
+                        @foreach (var order in Model.Orders)
+                        {
+                            <div class="border rounded-3 p-3 bg-light">
+                                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                                    <div>
+                                        <span class="fw-bold text-dark">Mã: @order.OrderCode</span>
+                                        <span class="text-secondary small ms-2"><i class="bi bi-calendar-event me-1"></i> @order.OrderDate.ToString("dd/MM/yyyy HH:mm")</span>
+                                    </div>
+                                    <div>
+                                        <span class="badge bg-primary-subtle text-primary">@order.OrderStatus</span>
+                                        <span class="badge bg-success-subtle text-success">@order.PaymentStatus</span>
+                                    </div>
+                                </div>
+                                <div class="small text-secondary mb-2">
+                                    Người nhận: <strong>@order.CustomerName</strong> (@order.CustomerPhone) - Địa chỉ: @order.ShippingAddress
+                                    <span class="ms-2 badge @(order.IsStockDeducted ? "bg-success" : "bg-warning text-dark")">
+                                        @(order.IsStockDeducted ? "NV đã xác thực & xuất kho" : "Chờ NV xác thực")
+                                    </span>
+                                </div>
+                                @if (!string.IsNullOrEmpty(order.WarrantyCode))
+                                {
+                                    <div class="small mb-2">
+                                        Mã bảo hành: <a asp-controller="Home" asp-action="WarrantyCheck" asp-route-query="@order.WarrantyCode" class="fw-bold text-success text-decoration-none">@order.WarrantyCode</a>
+                                    </div>
+                                }
+                                @if (order.OrderStatus == "ChoXacNhan" || order.OrderStatus == "DangXuLy")
+                                {
+                                    <form asp-action="UpdateOrderAddress" method="post" class="input-group input-group-sm mb-2">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="orderId" value="@order.Id" />
+                                        <input type="text" name="shippingAddress" value="@order.ShippingAddress" class="form-control" placeholder="Cập nhật địa chỉ giao cho đơn này..." required />
+                                        <button type="submit" class="btn btn-outline-primary fw-semibold">Cập nhật địa chỉ</button>
+                                    </form>
+                                }
+
+                                @if (order.OrderDetails != null && order.OrderDetails.Any())
+                                {
+                                    <div class="border-top pt-2 mt-2">
+                                        <div class="small fw-semibold text-dark mb-2"><i class="bi bi-phone text-primary me-1"></i> Thiết bị & sản phẩm trong đơn:</div>
+                                        <div class="d-flex flex-column gap-2 mb-2">
+                                            @foreach (var item in order.OrderDetails)
+                                            {
+                                                var imgPath = item.Product?.ImageUrl ?? "/images/products/placeholder-phone.svg";
+                                                <div class="d-flex align-items-center justify-content-between bg-white rounded-3 p-2 border">
+                                                    <div class="d-flex align-items-center gap-3">
+                                                        <img src="@imgPath" alt="@item.ProductName" style="width: 48px; height: 48px; object-fit: contain;" class="rounded-2 border p-1 bg-light" onerror="this.onerror=null;this.src='/images/products/placeholder-phone.svg';" />
+                                                        <div>
+                                                            <a asp-controller="Home" asp-action="Detail" asp-route-id="@item.ProductId" class="fw-bold text-dark text-decoration-none small d-block">
+                                                                @item.ProductName
+                                                            </a>
+                                                            <span class="text-secondary" style="font-size: 0.75rem;">Số lượng: <strong>x@item.Quantity</strong> | Đơn giá: @item.UnitPrice.ToString("N0") ₫</span>
+                                                        </div>
+                                                    </div>
+                                                    <span class="fw-bold text-primary small price-display">@item.TotalPrice.ToString("N0") ₫</span>
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                }
+                                <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                                    <span class="small text-secondary">Thanh toán: @order.PaymentMethod</span>
+                                    <span class="fs-6 fw-bold text-danger price-display">Tổng tiền: @order.FinalAmount.ToString("N0") <span class="currency-vnd">₫</span></span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

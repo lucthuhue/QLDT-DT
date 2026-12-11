@@ -1,0 +1,116 @@
+@model List<QLDT_DT.Models.User>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Quản Lý Người Dùng & Phân Quyền Bảo Mật";
+}
+
+<div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom flex-wrap gap-2">
+        <div>
+            <h5 class="fw-bold text-dark mb-1"><i class="bi bi-people-fill text-primary me-2"></i> Danh Sách Tài Khoản Người Dùng (@Model.Count)</h5>
+            <p class="text-secondary small mb-0">Quản lý tài khoản nhân viên, khách hàng và đặt lại mật khẩu</p>
+        </div>
+        <a asp-action="Create" class="btn btn-primary rounded-pill px-3 fw-bold">
+            <i class="bi bi-person-plus-fill me-1"></i> Tạo Tài Khoản Mới
+        </a>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>Tên đăng nhập</th>
+                    <th>Họ và tên</th>
+                    <th>Vai trò (Role)</th>
+                    <th>Phòng ban / Nhóm</th>
+                    <th>Số điện thoại</th>
+                    <th>Email</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Hành động</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Model)
+                {
+                    <tr>
+                        <td class="fw-bold text-dark">
+                            @{
+                                var userAvatar = u.Role == "Admin" ? "/images/avatar-admin.svg" : (u.Role == "Staff" ? "/images/avatar-staff.svg" : "/images/avatar-customer.svg");
+                            }
+                            <div class="d-flex align-items-center gap-2">
+                                <img src="@userAvatar" alt="@u.Username" style="width: 32px; height: 32px; object-fit: cover;" class="rounded-circle border shadow-sm" onerror="this.src='/images/avatar-customer.svg';" />
+                                <span>@u.Username</span>
+                            </div>
+                        </td>
+                        <td class="fw-semibold">@u.FullName</td>
+                        <td>
+                            @if (u.Role == "Admin")
+                            {
+                                <span class="badge bg-danger">Quản Trị Viên (Admin)</span>
+                            }
+                            else if (u.Role == "Staff")
+                            {
+                                <span class="badge bg-primary">Nhân Viên POS (Staff)</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Khách Hàng (Customer)</span>
+                            }
+                        </td>
+                        <td><span class="badge bg-light text-dark border">@u.Department</span></td>
+                        <td class="text-secondary">@u.PhoneNumber</td>
+                        <td class="text-secondary">@u.Email</td>
+                        <td>
+                            @if (u.IsActive)
+                            {
+                                <span class="badge bg-success-subtle text-success">Đang hoạt động</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger">Đã khóa</span>
+                            }
+                        </td>
+                        <td class="text-end">
+                            <!-- Toggle status (Khóa tài khoản gây lỗi 403 khi login) -->
+                            @if (u.Username.ToLower() != "admin")
+                            {
+                                <form asp-action="ToggleStatus" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@u.Id" />
+                                    <button type="submit" class="btn btn-sm @(u.IsActive ? "btn-outline-danger" : "btn-outline-success") rounded-pill px-2" title="@(u.IsActive ? "Khóa tài khoản" : "Mở khóa")">
+                                        @(u.IsActive ? "Khóa" : "Mở khóa")
+                                    </button>
+                                </form>
+                            }
+
+                            <!-- Reset password -->
+                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2" onclick="promptResetPassword(@u.Id, '@u.Username')">
+                                Đặt lại MK
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Form ẩn reset password -->
+<form id="resetPwdForm" asp-action="ResetPassword" method="post" style="display: none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" id="resetUserId" />
+    <input type="hidden" name="newPassword" id="resetNewPwd" />
+</form>
+
+<script>
+    function promptResetPassword(userId, username) {
+        let newPass = prompt('Nhập mật khẩu mới cho tài khoản [' + username + ']:', 'TechCare@2026');
+        if (newPass && newPass.trim().length >= 6) {
+            document.getElementById('resetUserId').value = userId;
+            document.getElementById('resetNewPwd').value = newPass.trim();
+            document.getElementById('resetPwdForm').submit();
+        } else if (newPass !== null) {
+            alert('Mật khẩu cần tối thiểu 6 ký tự!');
+        }
+    }
+</script>

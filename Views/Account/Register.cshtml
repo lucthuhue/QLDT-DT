@@ -1,0 +1,94 @@
+@model QLDT_DT.ViewModels.RegisterViewModel
+@{
+    ViewData["Title"] = "Đăng ký tài khoản thành viên";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+                <div class="text-center mb-4">
+                    <img src="~/images/logo.png" alt="TechCare Logo" class="brand-logo-img mb-2" style="width: 60px; height: 60px;" />
+                    <h4 class="fw-bold text-dark">Đăng ký thành viên Tech<span class="text-primary">Care</span></h4>
+                    <p class="text-secondary small">Nhận ưu đãi độc quyền, theo dõi bảo hành và tích lũy điểm thưởng</p>
+                </div>
+
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="alert alert-warning border-0 rounded-3 p-3 mb-3 d-flex align-items-start gap-2 shadow-sm" style="background-color: #fef3c7; border-left: 4px solid #f59e0b !important;">
+                        <i class="bi bi-exclamation-triangle-fill text-warning fs-4 mt-1"></i>
+                        <div>
+                            <strong class="text-dark d-block">CẢNH BÁO: ĐĂNG KÝ KHÔNG THÀNH CÔNG!</strong>
+                            <div asp-validation-summary="All" class="text-danger small mb-0 fw-semibold"></div>
+                        </div>
+                    </div>
+                }
+
+                <form asp-action="Register" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-secondary">Tên đăng nhập <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="bi bi-person text-secondary"></i></span>
+                            <input asp-for="Username" class="form-control border-start-0" placeholder="Viết liền không dấu (VD: hoangtran2026)" required />
+                        </div>
+                        <span asp-validation-for="Username" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-secondary">Họ và tên của bạn <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="bi bi-card-heading text-secondary"></i></span>
+                            <input asp-for="FullName" class="form-control border-start-0" placeholder="Nguyễn Văn A" required />
+                        </div>
+                        <span asp-validation-for="FullName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-secondary">Số điện thoại <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="bi bi-telephone text-secondary"></i></span>
+                            <input asp-for="PhoneNumber" class="form-control border-start-0" placeholder="0912345678 (10 số)" required />
+                        </div>
+                        <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-secondary">Địa chỉ Email (tùy chọn)</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="bi bi-envelope text-secondary"></i></span>
+                            <input asp-for="Email" type="email" class="form-control border-start-0" placeholder="email@example.com" />
+                        </div>
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row g-2 mb-4">
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-semibold text-secondary">Mật khẩu <span class="text-danger">*</span></label>
+                            <input asp-for="Password" type="password" class="form-control" placeholder="Tối thiểu 6 ký tự" required />
+                            <span asp-validation-for="Password" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-semibold text-secondary">Nhập lại mật khẩu <span class="text-danger">*</span></label>
+                            <input asp-for="ConfirmPassword" type="password" class="form-control" placeholder="Khớp mật khẩu trên" required />
+                            <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 py-2 rounded-3 fw-bold mb-3 shadow-sm">
+                        <i class="bi bi-person-check-fill me-1"></i> Hoàn tất đăng ký
+                    </button>
+                </form>
+
+                <div class="text-center small text-secondary">
+                    Đã có tài khoản thành viên? <a asp-action="Login" class="text-primary fw-bold text-decoration-none">Đăng nhập tại đây</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

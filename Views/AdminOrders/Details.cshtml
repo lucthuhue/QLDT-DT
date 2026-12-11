@@ -1,0 +1,222 @@
+@using QLDT_DT.Helpers
+@model QLDT_DT.Models.Order
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Chi Tiết Đơn Hàng: " + Model.OrderCode;
+    decimal netAfterDiscount = Model.SubTotalAfterDiscount > 0 ? Model.SubTotalAfterDiscount : Math.Max(0, Model.TotalAmount - Model.DiscountAmount);
+    var (preVat, vatCalc) = OrderPricingHelper.CalculateVatBreakdown(netAfterDiscount);
+    decimal vat = Model.VatAmount > 0 ? Model.VatAmount : vatCalc;
+}
+
+<div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom flex-wrap gap-2">
+        <div>
+            <h5 class="fw-bold text-dark mb-1">
+                <i class="bi bi-receipt text-primary me-2"></i> Chi Tiết Đơn Hàng: @Model.OrderCode
+                @if (Model.IsStockDeducted)
+                {
+                    <span class="badge bg-success ms-2 fs-6"><i class="bi bi-shield-check"></i> Đã xác thực &amp; trừ kho</span>
+                }
+                else
+                {
+                    <span class="badge bg-warning text-dark ms-2 fs-6"><i class="bi bi-hourglass-split"></i> Chờ xác thực &amp; trừ kho</span>
+                }
+            </h5>
+            <span class="text-secondary small">
+                Ngày đặt: @Model.OrderDate.ToString("dd/MM/yyyy HH:mm:ss") |
+                Mã BH: <strong class="text-success">@(Model.WarrantyCode ?? ("BH-" + Model.OrderCode))</strong>
+                @if (!string.IsNullOrEmpty(Model.VerifiedBy))
+                {
+                    <span class="ms-2">| Xác thực bởi: <strong>@Model.VerifiedBy</strong> (@Model.VerifiedAt?.ToString("dd/MM/yyyy HH:mm"))</span>
+                }
+            </span>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            @if (!Model.IsStockDeducted && Model.OrderStatus != "DaHuy")
+            {
+                <form asp-action="VerifyAndConfirm" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <button type="submit" class="btn btn-success btn-sm rounded-pill px-3 fw-bold shadow-sm">
+                        <i class="bi bi-check-circle-fill me-1"></i> Xác Thực Đơn Đã Thanh Toán &amp; Trừ Kho
+                    </button>
+                </form>
+            }
+            <a asp-action="PrintInvoice" asp-route-id="@Model.Id" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                <i class="bi bi-printer me-1"></i> In hóa đơn VAT
+            </a>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Quay lại danh sách</a>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <!-- Thông tin khách hàng & Cập nhật địa chỉ -->
+        <div class="col-md-6">
+            <div class="border rounded-4 p-3 bg-light h-100">
+                <h6 class="fw-bold text-dark mb-3"><i class="bi bi-person-circle text-primary me-2"></i> Thông Tin Khách Hàng &amp; Cập Nhật Địa Chỉ</h6>
+                <table class="table table-sm table-borderless small mb-3">
+                    <tr>
+                        <td class="text-secondary" style="width: 35%;">Người nhận:</td>
+                        <td class="fw-bold text-dark">@Model.CustomerName</td>
+                    </tr>
+                    <tr>
+                        <td class="text-secondary">Số điện thoại:</td>
+                        <td class="fw-bold text-dark">@Model.CustomerPhone</td>
+                    </tr>
+                    <tr>
+                        <td class="text-secondary">Email:</td>
+                        <td class="text-dark">@(string.IsNullOrEmpty(Model.CustomerEmail) ? "Không có" : Model.CustomerEmail)</td>
+                    </tr>
+                    <tr>
+                        <td class="text-secondary">Giao nhận:</td>
+                        <td class="fw-bold text-primary">@(Model.DeliveryType == "StorePickup" ? "Nhận tại showroom" : $"Ship đến nhà ({Model.DistanceKm:0.#} km - Phí: {Model.ShippingFee:N0} ₫)")</td>
+                    </tr>
+                    <tr>
+                        <td class="text-secondary">Ghi chú:</td>
+                        <td class="text-dark">@(string.IsNullOrEmpty(Model.Note) ? "Không có ghi chú" : Model.Note)</td>
+                    </tr>
+                </table>
+
+                <form asp-action="UpdateAddress" method="post" class="border-top pt-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <label class="form-label small fw-bold text-secondary">Cập nhật địa chỉ giao hàng &amp; khoảng cách:</label>
+                    <textarea name="shippingAddress" class="form-control form-control-sm mb-2" rows="2" required>@Model.ShippingAddress</textarea>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <select name="deliveryType" class="form-select form-select-sm">
+                                <option value="HomeDelivery" selected="@(Model.DeliveryType != "StorePickup")">Ship đến nhà</option>
+                                <option value="StorePickup" selected="@(Model.DeliveryType == "StorePickup")">Nhận tại cửa hàng</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <div class="input-group input-group-sm">
+                                <input type="number" step="0.5" min="0" name="distanceKm" value="@Model.DistanceKm" class="form-control" />
+                                <span class="input-group-text">km</span>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold">
+                        <i class="bi bi-geo-alt me-1"></i> Cập Nhật Địa Chỉ &amp; Phí Ship
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Cập nhật trạng thái đơn hàng & Giảm giá nhân viên -->
+        <div class="col-md-6">
+            <div class="border rounded-4 p-3 bg-light h-100">
+                <h6 class="fw-bold text-dark mb-3"><i class="bi bi-toggles text-success me-2"></i> Trạng Thái &amp; Xử Lý Đơn Hàng</h6>
+
+                <form asp-action="UpdateStatus" method="post" class="mb-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold text-secondary">Trạng thái tiến độ:</label>
+                        <select name="orderStatus" class="form-select form-select-sm">
+                            <option value="ChoXacNhan" selected="@(Model.OrderStatus == "ChoXacNhan")">Chờ xác nhận</option>
+                            <option value="DangXuLy" selected="@(Model.OrderStatus == "DangXuLy")">Đang xử lý / Đóng gói</option>
+                            <option value="DangGiao" selected="@(Model.OrderStatus == "DangGiao")">Đang giao hàng</option>
+                            <option value="DaHoanThanh" selected="@(Model.OrderStatus == "DaHoanThanh")">Đã hoàn thành</option>
+                            <option value="DaHuy" selected="@(Model.OrderStatus == "DaHuy")">Đã hủy đơn</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-secondary">Trạng thái thanh toán:</label>
+                        <select name="paymentStatus" class="form-select form-select-sm">
+                            <option value="ChuaThanhToan" selected="@(Model.PaymentStatus == "ChuaThanhToan")">Chưa thanh toán</option>
+                            <option value="ChoThanhToan" selected="@(Model.PaymentStatus == "ChoThanhToan")">Chờ quét mã VietQR</option>
+                            <option value="DaThanhToan" selected="@(Model.PaymentStatus == "DaThanhToan")">Đã thanh toán (Xác nhận trừ kho)</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4 fw-bold shadow-sm">
+                        <i class="bi bi-save me-1"></i> Cập nhật trạng thái
+                    </button>
+                </form>
+
+                <form asp-action="ApplyStaffDiscount" method="post" class="border-top pt-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <label class="form-label small fw-bold text-secondary">Ưu đãi giảm giá Nhân viên bổ sung (₫):</label>
+                    <div class="input-group input-group-sm">
+                        <input type="number" name="staffDiscountAmount" min="0" step="10000" value="@Model.StaffDiscountAmount" class="form-control" />
+                        <button type="submit" class="btn btn-outline-warning text-dark fw-bold">Áp dụng giảm NV</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Danh sách sản phẩm mua (hiển thị Đơn giá niêm yết & Đơn giá ưu đãi) -->
+    <h6 class="fw-bold text-dark mb-3"><i class="bi bi-box-seam text-info me-2"></i> Danh Sách Sản Phẩm Trong Đơn</h6>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small border">
+            <thead class="table-light">
+                <tr>
+                    <th>Sản phẩm &amp; Mã bảo hành</th>
+                    <th class="text-center">SL</th>
+                    <th class="text-end">Đơn giá gốc</th>
+                    <th class="text-end">Đơn giá ưu đãi</th>
+                    <th class="text-end">Thành tiền</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.OrderDetails)
+                {
+                    var prodImg = item.Product?.ImageUrl ?? "/images/products/placeholder-phone.svg";
+                    var origUnit = item.OriginalUnitPrice > 0 ? item.OriginalUnitPrice : item.UnitPrice;
+                    var discUnit = item.DiscountedUnitPrice > 0 ? item.DiscountedUnitPrice : item.UnitPrice;
+                    <tr>
+                        <td class="fw-bold text-dark">
+                            <div class="d-flex align-items-center gap-3">
+                                <img src="@prodImg" alt="@item.ProductName" style="width: 44px; height: 44px; object-fit: contain;" class="rounded-2 border p-1 bg-white" onerror="this.onerror=null;this.src='/images/products/placeholder-phone.svg';" />
+                                <div>
+                                    <span>@item.ProductName</span>
+                                    <div class="small text-secondary" style="font-size: 0.75rem;">
+                                        BH: @item.WarrantyMonths tháng | Mã BH: <code class="text-success">@(item.WarrantyCode ?? Model.WarrantyCode)</code>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="text-center fw-semibold">@item.Quantity</td>
+                        <td class="text-end text-secondary text-decoration-line-through price-display">@origUnit.ToString("N0") ₫</td>
+                        <td class="text-end fw-bold text-danger price-display">@discUnit.ToString("N0") ₫</td>
+                        <td class="text-end fw-bold text-primary price-display">@item.TotalPrice.ToString("N0") ₫</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot class="table-light">
+                <tr>
+                    <td colspan="4" class="text-end fw-bold">Tạm tính tiền hàng:</td>
+                    <td class="text-end fw-bold price-display">@Model.TotalAmount.ToString("N0") ₫</td>
+                </tr>
+                @if (Model.DiscountAmount > 0)
+                {
+                    <tr class="text-success">
+                        <td colspan="4" class="text-end fw-bold">Tổng giảm giá &amp; Voucher (@Model.DiscountCode):</td>
+                        <td class="text-end fw-bold price-display">-@Model.DiscountAmount.ToString("N0") ₫</td>
+                    </tr>
+                }
+                <tr>
+                    <td colspan="4" class="text-end fw-semibold">Thành tiền trước VAT (sau trừ Voucher):</td>
+                    <td class="text-end fw-semibold price-display">@preVat.ToString("N0") ₫</td>
+                </tr>
+                <tr>
+                    <td colspan="4" class="text-end fw-semibold">Thuế GTGT (VAT 10% tính sau trừ Voucher):</td>
+                    <td class="text-end fw-semibold price-display">@vat.ToString("N0") ₫</td>
+                </tr>
+                <tr>
+                    <td colspan="4" class="text-end fw-semibold">Phí vận chuyển (@Model.DistanceKm.ToString("0.#") km):</td>
+                    <td class="text-end fw-bold @(Model.ShippingFee == 0 ? "text-success" : "text-dark")">@(Model.ShippingFee == 0 ? "Miễn phí" : Model.ShippingFee.ToString("N0") + " ₫")</td>
+                </tr>
+                <tr class="fs-6">
+                    <td colspan="4" class="text-end fw-bold text-danger">Tổng số tiền thanh toán:</td>
+                    <td class="text-end fw-bold text-danger price-display">@Model.FinalAmount.ToString("N0") ₫</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>

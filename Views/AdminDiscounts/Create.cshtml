@@ -1,0 +1,88 @@
+@model QLDT_DT.Models.Discount
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Tạo Mã Giảm Giá Mới";
+}
+
+<div class="card border-0 shadow-sm rounded-4 p-4 bg-white" style="max-width: 700px; margin: auto;">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom">
+        <h5 class="fw-bold text-dark mb-0"><i class="bi bi-tag-fill text-warning me-2"></i> Tạo Mã Khuyến Mại Mới</h5>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Quay lại danh sách</a>
+    </div>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-danger p-3 rounded-3 small mb-3">
+            <div asp-validation-summary="All" class="text-danger fw-semibold"></div>
+        </div>
+    }
+
+    <form asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Mã Voucher (Code) <span class="text-danger">*</span></label>
+                <input asp-for="Code" class="form-control text-uppercase" placeholder="VD: TECHCARE100" required />
+                <span asp-validation-for="Code" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Hình thức giảm giá</label>
+                <select asp-for="DiscountType" class="form-select">
+                    <option value="FixedAmount">Số tiền cố định (VNĐ)</option>
+                    <option value="Percentage">Phần trăm (%)</option>
+                </select>
+            </div>
+
+            <div class="col-12">
+                <label class="form-label small fw-semibold text-secondary">Mô tả chương trình <span class="text-danger">*</span></label>
+                <input asp-for="Description" class="form-control" placeholder="VD: Giảm ngay 100.000 ₫ cho đơn hàng từ 2 triệu..." required />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Giá trị mức giảm <span class="text-danger">*</span></label>
+                <input asp-for="DiscountValue" type="number" class="form-control" placeholder="100000 hoặc 10" required />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Đơn hàng tối thiểu (VNĐ)</label>
+                <input asp-for="MinOrderAmount" type="number" class="form-control" value="0" />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Mức giảm tối đa (với %)</label>
+                <input asp-for="MaxDiscountAmount" type="number" class="form-control" placeholder="Bỏ trống nếu không giới hạn" />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Giới hạn số lượt dùng</label>
+                <input asp-for="UsageLimit" type="number" class="form-control" value="100" required />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Ngày bắt đầu hiệu lực</label>
+                <input asp-for="StartDate" type="datetime-local" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Ngày kết thúc hiệu lực</label>
+                <input asp-for="EndDate" type="datetime-local" class="form-control" value="@DateTime.Now.AddMonths(1).ToString("yyyy-MM-ddTHH:mm")" />
+            </div>
+
+            <div class="col-12">
+                <div class="form-check mt-2">
+                    <input asp-for="IsActive" class="form-check-input" type="checkbox" id="isActive" checked />
+                    <label class="form-check-label small fw-semibold" for="isActive">Kích hoạt mã ngay</label>
+                </div>
+            </div>
+
+            <div class="col-12 mt-4 text-end">
+                <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4 me-2">Hủy</a>
+                <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">
+                    <i class="bi bi-save me-1"></i> Lưu Mã Khuyến Mại
+                </button>
+            </div>
+        </div>
+    </form>
+</div>

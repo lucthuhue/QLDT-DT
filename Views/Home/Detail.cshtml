@@ -1,0 +1,438 @@
+@model QLDT_DT.Models.Product
+@using System.Text.Json
+@{
+    ViewData["Title"] = Model.Name + " - Xoay 360° & Thông số kỹ thuật chính hãng";
+    var related = ViewBag.RelatedProducts as List<QLDT_DT.Models.Product> ?? new List<QLDT_DT.Models.Product>();
+    var bundleProducts = ViewBag.BundleProducts as List<QLDT_DT.Models.Product> ?? new List<QLDT_DT.Models.Product>();
+    var repairServices = ViewBag.RepairServices as List<QLDT_DT.Models.RepairService> ?? new List<QLDT_DT.Models.RepairService>();
+
+    var framesList = new List<string>();
+    if (!string.IsNullOrWhiteSpace(Model.Gallery360Images))
+    {
+        try
+        {
+            var parsed = JsonSerializer.Deserialize<List<string>>(Model.Gallery360Images);
+            if (parsed != null) framesList.AddRange(parsed.Where(u => !string.IsNullOrWhiteSpace(u)));
+        }
+        catch { }
+    }
+    if (!framesList.Any() && !string.IsNullOrWhiteSpace(Model.ImageUrl))
+    {
+        framesList.Add(Model.ImageUrl);
+    }
+    var framesJson = JsonSerializer.Serialize(framesList);
+
+    var perfItems = (Model.PerformanceSpecs ?? "")
+        .Split('|', StringSplitOptions.RemoveEmptyEntries)
+        .Select(x => x.Split(':', 2))
+        .Where(p => p.Length == 2)
+        .ToList();
+}
+
+<div class="container py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a asp-action="Index">Trang chủ</a></li>
+            <li class="breadcrumb-item"><a asp-action="Products">Sản phẩm</a></li>
+            <li class="breadcrumb-item"><a asp-action="Products" asp-route-category="@Model.Category?.Slug">@Model.Category?.Name</a></li>
+            <li class="breadcrumb-item active" aria-current="page">@Model.Name</li>
+        </ol>
+    </nav>
+
+    <!-- Main Product Details -->
+    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+        <div class="row g-4">
+            <!-- Product 360° Viewer & Anatomy Blueprint -->
+            <div class="col-lg-5">
+                <ul class="nav nav-pills nav-fill bg-light p-1 rounded-pill mb-3 small fw-bold" id="galleryModeTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active rounded-pill py-1" id="tab-360-btn" data-bs-toggle="pill" data-bs-target="#tab-360" type="button">
+                            <i class="bi bi-arrow-repeat me-1"></i> Xoay 360° (@framesList.Count góc)
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link rounded-pill py-1" id="tab-anatomy-btn" data-bs-toggle="pill" data-bs-target="#tab-anatomy" type="button">
+                            <i class="bi bi-rulers me-1"></i> Cấu tạo &amp; Kích thước
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content">
+                    <!-- Tab 1: Interactive 360 Viewer -->
+                    <div class="tab-pane fade show active" id="tab-360">
+                        <div id="product360Viewer">
+                            <div class="v360-stage mb-2">
+                                <span class="v360-hint"><i class="bi bi-arrows-move me-1"></i> Kéo để xoay 360°</span>
+                                <span class="v360-angle-badge">0°</span>
+                                <img src="@Model.ImageUrl" alt="@Model.Name" class="v360-img" onerror="this.onerror=null;this.src='/images/products/placeholder-phone.svg';" />
+                                <div class="v360-ring"></div>
+                            </div>
+
+                            <!-- 360 Controls -->
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <input type="range" class="form-range v360-slider flex-grow-1" min="0" max="359" value="0" />
+                            </div>
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-2">
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <button type="button" class="btn btn-outline-secondary" data-v360-preset="0">Trước</button>
+                                    <button type="button" class="btn btn-outline-secondary" data-v360-preset="90">Phải</button>
+                                    <button type="button" class="btn btn-outline-secondary" data-v360-preset="180">Sau</button>
+                                    <button type="button" class="btn btn-outline-secondary" data-v360-preset="270">Trái</button>
+                                </div>
+                                <div class="d-flex gap-1">
+                                    <button type="button" class="btn btn-outline-primary btn-sm rounded-pill v360-auto-btn">
+                                        <i class="bi bi-arrow-repeat"></i> Xoay 360° tự động
+                                    </button>
+                                    <button type="button" class="btn btn-outline-dark btn-sm rounded-pill v360-zoom-btn">
+                                        <i class="bi bi-zoom-in"></i> Phóng to
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Thumbnails -->
+                            <div class="v360-thumbs"></div>
+                        </div>
+                    </div>
+
+                    <!-- Tab 2: Anatomy & Dimension Diagram (chuẩn Thế Giới Di Động) -->
+                    <div class="tab-pane fade" id="tab-anatomy">
+                        <div class="border rounded-4 p-3 bg-light text-center" style="min-height: 360px;">
+                            @if (!string.IsNullOrWhiteSpace(Model.AnatomyImageUrl))
+                            {
+                                <img src="@Model.AnatomyImageUrl" alt="Sơ đồ cấu tạo @Model.Name" class="img-fluid rounded-3" style="max-height: 330px; object-fit: contain;" onerror="this.style.display='none'; document.getElementById('fallbackAnatomySvg').style.display='block';" />
+                            }
+                            <div id="fallbackAnatomySvg" style="display: @(string.IsNullOrWhiteSpace(Model.AnatomyImageUrl) ? "block" : "none");">
+                                <div class="small fw-bold text-primary mb-2"><i class="bi bi-diagram-3-fill me-1"></i> Sơ Đồ Thiết Kế &amp; Cổng Kết Nối (@Model.Name)</div>
+                                <svg viewBox="0 0 420 260" class="w-100" style="max-height: 270px;">
+                                    <rect x="60" y="30" width="120" height="205" rx="16" fill="#1e293b" stroke="#0f172a" stroke-width="3" />
+                                    <rect x="67" y="38" width="106" height="189" rx="10" fill="#e0f2fe" />
+                                    <circle cx="120" cy="46" r="3" fill="#0f172a" />
+                                    <text x="120" y="18" font-size="10" text-anchor="middle" fill="#475569">Camera trước / Loa thoại</text>
+                                    <line x1="120" y1="22" x2="120" y2="43" stroke="#64748b" stroke-dasharray="2,2" />
+
+                                    <rect x="240" y="30" width="120" height="205" rx="16" fill="#0f172a" stroke="#334155" stroke-width="3" />
+                                    <rect x="252" y="42" width="24" height="58" rx="8" fill="#334155" />
+                                    <circle cx="264" cy="54" r="6" fill="#60a5fa" />
+                                    <circle cx="264" cy="71" r="6" fill="#60a5fa" />
+                                    <circle cx="264" cy="88" r="6" fill="#60a5fa" />
+                                    <circle cx="286" cy="58" r="3" fill="#fde047" />
+                                    <text x="300" y="18" font-size="10" text-anchor="middle" fill="#475569">Camera chính &amp; Đèn Flash</text>
+                                    <line x1="275" y1="22" x2="270" y2="48" stroke="#64748b" stroke-dasharray="2,2" />
+
+                                    <text x="18" y="105" font-size="9" fill="#475569">Âm lượng</text>
+                                    <line x1="48" y1="102" x2="60" y2="102" stroke="#64748b" />
+                                    <text x="18" y="135" font-size="9" fill="#475569">Nút nguồn</text>
+                                    <line x1="48" y1="132" x2="60" y2="132" stroke="#64748b" />
+
+                                    <text x="210" y="252" font-size="10" font-weight="bold" text-anchor="middle" fill="#0f172a">
+                                        Kích thước: @(Model.Dimensions ?? "Chuẩn nhà sản xuất")
+                                    </text>
+                                </svg>
+                            </div>
+                            <div class="mt-2 small text-secondary fw-semibold">
+                                <i class="bi bi-aspect-ratio me-1 text-primary"></i> Kích thước &amp; Trọng lượng: <span class="text-dark">@(Model.Dimensions ?? "Đang cập nhật")</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-center gap-2 mt-3 flex-wrap">
+                    <span class="badge bg-primary-subtle text-primary border px-3 py-2 rounded-pill"><i class="bi bi-shield-check me-1"></i> Chính hãng 100%</span>
+                    <span class="badge bg-success-subtle text-success border px-3 py-2 rounded-pill"><i class="bi bi-truck me-1"></i> Giao đến nhà theo khoảng cách</span>
+                    <span class="badge bg-warning-subtle text-warning border px-3 py-2 rounded-pill"><i class="bi bi-patch-check me-1"></i> Bảo hành @Model.WarrantyMonths tháng</span>
+                </div>
+            </div>
+
+            <!-- Product Purchase Info & Combo Mua Kèm -->
+            <div class="col-lg-7">
+                <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+                    <span class="badge bg-primary">@Model.Brand?.Name</span>
+                    <span class="badge bg-light text-secondary border">Mã SKU: @Model.SKU</span>
+                    @if (!string.IsNullOrEmpty(Model.SourceUrl))
+                    {
+                        <a href="@Model.SourceUrl" target="_blank" class="badge bg-warning-subtle text-dark border text-decoration-none">
+                            <i class="bi bi-link-45deg"></i> Đồng bộ TGDĐ
+                        </a>
+                    }
+                    @if (Model.StockQuantity > 0)
+                    {
+                        <span class="badge bg-success-subtle text-success"><i class="bi bi-check2-circle"></i> Còn hàng (@Model.StockQuantity máy)</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-danger-subtle text-danger"><i class="bi bi-x-circle"></i> Tạm hết hàng</span>
+                    }
+                </div>
+
+                <h3 class="fw-bold text-dark mb-3">@Model.Name</h3>
+
+                <div class="p-3 rounded-4 bg-light mb-3">
+                    <div class="d-flex align-items-baseline gap-3 flex-wrap">
+                        <span class="fs-2 fw-bold text-danger price-display" id="mainProductPrice" data-price="@Model.SalePrice">
+                            @Model.SalePrice.ToString("N0") <span class="currency-vnd">₫</span>
+                        </span>
+                        @if (Model.OriginalPrice > Model.SalePrice)
+                        {
+                            <span class="fs-5 text-secondary text-decoration-line-through price-display">
+                                @Model.OriginalPrice.ToString("N0") ₫
+                            </span>
+                            var discountPercent = (int)Math.Round((1 - (Model.SalePrice / Model.OriginalPrice)) * 100);
+                            <span class="badge bg-danger px-2 py-1">Tiết kiệm @discountPercent%</span>
+                        }
+                    </div>
+                    <div class="small text-secondary mt-1">
+                        <i class="bi bi-receipt me-1"></i> Giá đã bao gồm <strong>VAT 10%</strong> &amp; tự động cấp <strong>Mã Bảo Hành Điện Tử</strong> khi thanh toán.
+                    </div>
+                </div>
+
+                <!-- Ưu đãi & Chính sách giao nhận -->
+                <div class="border border-primary-subtle rounded-3 p-3 bg-primary-subtle mb-3">
+                    <h6 class="fw-bold text-primary mb-2"><i class="bi bi-gift-fill me-1"></i> Ưu Đãi Độc Quyền TechCare:</h6>
+                    <ul class="list-unstyled small mb-0 d-flex flex-column gap-1 text-dark">
+                        <li><i class="bi bi-check-circle-fill text-success me-1"></i> <strong>Miễn phí ship đến nhà</strong> trong bán kính &le; 5 km; ở xa tính phí hợp lý từ 15.000 ₫.</li>
+                        <li><i class="bi bi-check-circle-fill text-success me-1"></i> <strong>Sửa chữa đến nhà nhận máy</strong> hoặc mang ra showroom TechCare gần nhất.</li>
+                        <li><i class="bi bi-check-circle-fill text-success me-1"></i> Thẻ Sinh Viên giảm ngay <strong>30%</strong> + Giảm theo ngày <strong>10%</strong> + Tích điểm QR chơi Game đổi Voucher!</li>
+                    </ul>
+                </div>
+
+                <!-- Mua kèm sản phẩm giảm đến 50% (Combo giống TGDĐ) -->
+                @if (bundleProducts.Any())
+                {
+                    <div class="border rounded-4 p-3 bg-white mb-3">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <h6 class="fw-bold text-dark mb-0">
+                                <i class="bi bi-bag-plus-fill text-danger me-1"></i> Mua kèm sản phẩm giảm đến <span class="text-danger">50%</span>
+                            </h6>
+                            <span class="badge bg-danger-subtle text-danger">Combo Tiết Kiệm</span>
+                        </div>
+                        <div class="d-flex flex-column gap-2">
+                            @foreach (var bp in bundleProducts)
+                            {
+                                var comboPrice = QLDT_DT.Helpers.OrderPricingHelper.RoundToThousand(bp.SalePrice * 0.65m);
+                                var comboPct = bp.OriginalPrice > 0 ? (int)Math.Round((1 - comboPrice / bp.OriginalPrice) * 100) : 35;
+                                <label class="border rounded-3 p-2 d-flex align-items-center gap-3 cursor-pointer bg-light">
+                                    <input type="checkbox" class="form-check-input mt-0 combo-checkbox" value="@bp.Id" data-combo-price="@comboPrice" onchange="recalcDetailEstimate()" />
+                                    <img src="@bp.ImageUrl" alt="@bp.Name" style="width: 44px; height: 44px; object-fit: contain;" class="rounded border bg-white p-1" onerror="this.onerror=null;this.src='/images/products/placeholder-phone.svg';" />
+                                    <div class="flex-grow-1 small">
+                                        <div class="fw-semibold text-dark">@bp.Name</div>
+                                        <div>
+                                            <span class="fw-bold text-danger">@comboPrice.ToString("N0") ₫</span>
+                                            <span class="text-secondary text-decoration-line-through ms-1">@bp.OriginalPrice.ToString("N0") ₫</span>
+                                            <span class="badge bg-danger ms-1">-@comboPct%</span>
+                                        </div>
+                                    </div>
+                                </label>
+                            }
+                        </div>
+                    </div>
+                }
+
+                <!-- Form đặt mua: Tạm tính + Thêm vào giỏ + Mua ngay + Trả chậm -->
+                <form asp-controller="Cart" asp-action="AddBundleToCart" method="post" id="detailPurchaseForm" class="border rounded-4 p-3 bg-light mb-3">
+                    <input type="hidden" name="mainProductId" value="@Model.Id" />
+                    <input type="hidden" name="comboProductIds" id="comboProductIdsInput" value="" />
+                    <input type="hidden" name="buyNow" id="buyNowInput" value="false" />
+
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+                        <div>
+                            <div class="small text-secondary">Tạm tính</div>
+                            <div class="fs-4 fw-bold text-danger price-display" id="detailEstimatedTotal">
+                                @Model.SalePrice.ToString("N0") <span class="currency-vnd">₫</span>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap flex-grow-1 justify-content-end">
+                            <div class="d-flex align-items-center border rounded-pill px-2 py-1 bg-white">
+                                <label class="small text-secondary me-1">SL:</label>
+                                <input type="number" name="quantity" id="detailQtyInput" value="1" min="1" max="@Math.Max(1, Model.StockQuantity)" class="form-control form-control-sm border-0 text-center fw-bold p-0" style="width: 42px;" onchange="recalcDetailEstimate()" />
+                            </div>
+                            <button type="submit" onclick="document.getElementById('buyNowInput').value='false'" class="btn btn-outline-primary rounded-3 fw-bold px-3 py-2">
+                                <i class="bi bi-cart-plus me-1"></i> Thêm vào giỏ
+                            </button>
+                            <button type="submit" onclick="document.getElementById('buyNowInput').value='true'" class="btn btn-warning text-white fw-bold rounded-3 px-4 py-2" style="background-color: #f97316; border-color: #f97316;">
+                                Mua ngay
+                            </button>
+                            <a asp-controller="Game" asp-action="Index" class="btn btn-primary rounded-3 fw-bold px-3 py-2 text-center lh-sm" title="Chơi game tích điểm giảm thêm">
+                                <span class="d-block small">Trả chậm / Game</span>
+                                <span style="font-size: 0.72rem;">Săn mã giảm 100k+</span>
+                            </a>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Hotline tư vấn -->
+                <div class="small text-secondary">
+                    <i class="bi bi-telephone-fill text-success me-1"></i> Tổng đài tư vấn &amp; giao hàng đến nhà: <strong>1800 6868</strong> (08:00 - 21:30)
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hiệu năng chi tiết & Thông số kỹ thuật -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                <h5 class="fw-bold text-dark mb-3"><i class="bi bi-speedometer2 text-danger me-2"></i> Đánh Giá Hiệu Năng Chi Tiết</h5>
+                <div class="d-flex flex-column gap-3 mb-4">
+                    <div>
+                        <div class="d-flex justify-content-between small fw-bold mb-1">
+                            <span><i class="bi bi-cpu text-primary me-1"></i> Xử lý CPU &amp; Đa nhiệm</span>
+                            <span class="text-primary">94 / 100</span>
+                        </div>
+                        <div class="progress" style="height: 8px;"><div class="progress-bar bg-primary" style="width: 94%"></div></div>
+                    </div>
+                    <div>
+                        <div class="d-flex justify-content-between small fw-bold mb-1">
+                            <span><i class="bi bi-gpu-card text-success me-1"></i> Đồ họa GPU &amp; Gaming / Sáng tạo</span>
+                            <span class="text-success">91 / 100</span>
+                        </div>
+                        <div class="progress" style="height: 8px;"><div class="progress-bar bg-success" style="width: 91%"></div></div>
+                    </div>
+                    <div>
+                        <div class="d-flex justify-content-between small fw-bold mb-1">
+                            <span><i class="bi bi-battery-charging text-warning me-1"></i> Thời lượng Pin &amp; Công nghệ Sạc</span>
+                            <span class="text-warning-emphasis">95 / 100</span>
+                        </div>
+                        <div class="progress" style="height: 8px;"><div class="progress-bar bg-warning" style="width: 95%"></div></div>
+                    </div>
+                    <div>
+                        <div class="d-flex justify-content-between small fw-bold mb-1">
+                            <span><i class="bi bi-display text-info me-1"></i> Chất lượng Hiển thị / Âm thanh</span>
+                            <span class="text-info-emphasis">93 / 100</span>
+                        </div>
+                        <div class="progress" style="height: 8px;"><div class="progress-bar bg-info" style="width: 93%"></div></div>
+                    </div>
+                </div>
+
+                @if (perfItems.Any())
+                {
+                    <div class="border-top pt-3">
+                        <div class="small fw-bold text-secondary mb-2 text-uppercase">Chi tiết phần cứng &amp; kết nối</div>
+                        <div class="row g-2 small">
+                            @foreach (var kv in perfItems)
+                            {
+                                <div class="col-12 d-flex justify-content-between border-bottom pb-1">
+                                    <span class="text-secondary fw-semibold">@kv[0].Trim():</span>
+                                    <span class="text-dark fw-bold text-end" style="max-width: 65%;">@kv[1].Trim()</span>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Bảng thông số kỹ thuật chuẩn -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                <h5 class="fw-bold text-dark mb-3"><i class="bi bi-cpu-fill text-primary me-2"></i> Bảng Thông Số Kỹ Thuật</h5>
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover small mb-0">
+                        <tbody>
+                            <tr>
+                                <td class="text-secondary fw-semibold" style="width: 35%;">Màn hình</td>
+                                <td class="fw-bold text-dark">@(string.IsNullOrEmpty(Model.Screen) ? "Đang cập nhật" : Model.Screen)</td>
+                            </tr>
+                            <tr>
+                                <td class="text-secondary fw-semibold">Vi xử lý (CPU)</td>
+                                <td class="fw-bold text-dark">@(string.IsNullOrEmpty(Model.CPU) ? "Đang cập nhật" : Model.CPU)</td>
+                            </tr>
+                            <tr>
+                                <td class="text-secondary fw-semibold">Bộ nhớ RAM</td>
+                                <td class="fw-bold text-dark">@(string.IsNullOrEmpty(Model.RAM) ? "Đang cập nhật" : Model.RAM)</td>
+                            </tr>
+                            <tr>
+                                <td class="text-secondary fw-semibold">Dung lượng lưu trữ</td>
+                                <td class="fw-bold text-dark">@(string.IsNullOrEmpty(Model.Storage) ? "Đang cập nhật" : Model.Storage)</td>
+                            </tr>
+                            <tr>
+                                <td class="text-secondary fw-semibold">Hệ thống Camera</td>
+                                <td class="text-dark">@(string.IsNullOrEmpty(Model.Camera) ? "Đang cập nhật" : Model.Camera)</td>
+                            </tr>
+                            <tr>
+                                <td class="text-secondary fw-semibold">Pin &amp; Công nghệ Sạc</td>
+                                <td class="text-dark">@(string.IsNullOrEmpty(Model.Battery) ? "Đang cập nhật" : Model.Battery)</td>
+                            </tr>
+                            <tr>
+                                <td class="text-secondary fw-semibold">Kích thước &amp; Khối lượng</td>
+                                <td class="text-dark">@(string.IsNullOrEmpty(Model.Dimensions) ? "Đang cập nhật" : Model.Dimensions)</td>
+                            </tr>
+                            <tr>
+                                <td class="text-secondary fw-semibold">Màu sắc chính hãng</td>
+                                <td class="text-dark">@(string.IsNullOrEmpty(Model.Color) ? "Tiêu chuẩn" : Model.Color)</td>
+                            </tr>
+                            <tr>
+                                <td class="text-secondary fw-semibold">Bảo hành điện tử</td>
+                                <td class="fw-bold text-success">@Model.WarrantyMonths tháng chính hãng (Tự check mã BH)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mô tả & Dịch vụ sửa chữa tận nhà -->
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                <h5 class="fw-bold text-dark mb-2"><i class="bi bi-file-text-fill text-info me-2"></i> Mô Tả Chi Tiết Sản Phẩm</h5>
+                <div class="small text-secondary lh-lg">
+                    @(Model.FullDescription ?? Model.ShortDescription)
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                <h5 class="fw-bold text-dark mb-2"><i class="bi bi-tools text-warning me-2"></i> Dịch Vụ Sửa Chữa &amp; Đến Nhà Nhận Máy</h5>
+                <div class="d-flex flex-column gap-2 mb-3">
+                    @foreach (var s in repairServices)
+                    {
+                        <div class="border rounded-3 p-2 d-flex justify-content-between align-items-center bg-light">
+                            <div>
+                                <span class="fw-bold text-dark small d-block">@s.ServiceName</span>
+                                <span class="text-secondary" style="font-size: 0.725rem;"><i class="bi bi-stopwatch me-1 text-warning"></i> @s.EstimatedTime | BH: @s.WarrantyPeriod</span>
+                            </div>
+                            <span class="fw-bold text-danger price-display small">@s.EstimatedCost.ToString("N0") ₫</span>
+                        </div>
+                    }
+                </div>
+                <div class="text-end">
+                    <a asp-controller="Repair" asp-action="Index" class="btn btn-outline-primary btn-sm rounded-pill fw-semibold">
+                        <i class="bi bi-truck me-1"></i> Đặt lịch kỹ thuật viên đến nhà nhận máy
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const frames = @Html.Raw(framesJson);
+            new TechCare360Viewer('product360Viewer', {
+                frames: frames,
+                fallbackImage: '@Model.ImageUrl',
+                productName: '@Html.Raw(Model.Name.Replace("'", "\\'"))'
+            });
+            recalcDetailEstimate();
+        });
+
+        function recalcDetailEstimate() {
+            const mainPrice = parseFloat(document.getElementById('mainProductPrice')?.dataset.price || 0);
+            const qty = Math.max(1, parseInt(document.getElementById('detailQtyInput')?.value || 1));
+            let total = mainPrice * qty;
+            const selectedIds = [];
+            document.querySelectorAll('.combo-checkbox:checked').forEach(cb => {
+                selectedIds.push(cb.value);
+                total += parseFloat(cb.dataset.comboPrice || 0);
+            });
+            document.getElementById('comboProductIdsInput').value = selectedIds.join(',');
+            const el = document.getElementById('detailEstimatedTotal');
+            if (el) {
+                el.innerHTML = Math.round(total).toLocaleString('vi-VN') + ' <span class="currency-vnd">₫</span>';
+            }
+        }
+    </script>
+}

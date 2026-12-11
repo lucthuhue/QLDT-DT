@@ -1,0 +1,166 @@
+@using QLDT_DT.Helpers
+@model QLDT_DT.Models.Order
+@{
+    Layout = null;
+    decimal netAfterDiscount = Model.SubTotalAfterDiscount > 0 ? Model.SubTotalAfterDiscount : Math.Max(0, Model.TotalAmount - Model.DiscountAmount);
+    var (preVat, vat) = OrderPricingHelper.CalculateVatBreakdown(netAfterDiscount);
+    var loyaltyClaimUrl = Url.Action("ClaimOrderPoints", "Game", new { orderCode = Model.OrderCode }, Context.Request.Scheme) ?? $"/Game/ClaimOrderPoints?orderCode={Model.OrderCode}";
+    var loyaltyQrImg = $"https://api.qrserver.com/v1/create-qr-code/?size=110x110&data={Uri.EscapeDataString(loyaltyClaimUrl)}";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hóa đơn bán hàng @Model.OrderCode - TechCare</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <style>
+        body { font-family: 'Be Vietnam Pro', sans-serif; color: #1e293b; background: #ffffff; font-size: 13px; }
+        .invoice-box { max-width: 840px; margin: auto; padding: 28px; border: 1px solid #e2e8f0; }
+        @@media print {
+            .no-print { display: none; }
+            .invoice-box { border: none; padding: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="no-print text-center my-3">
+        <button class="btn btn-primary px-4 py-2 rounded-pill fw-bold" onclick="window.print()">In Hóa Đơn VAT Này</button>
+        <button class="btn btn-secondary px-4 py-2 rounded-pill ms-2" onclick="window.close()">Đóng</button>
+    </div>
+
+    <div class="invoice-box">
+        <!-- Header -->
+        <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
+            <div class="d-flex align-items-center gap-3">
+                <img src="~/images/logo.png" alt="TechCare" style="width: 58px; height: 58px; object-fit: contain;" />
+                <div>
+                    <h4 class="fw-bold text-dark mb-0">HỆ THỐNG CÔNG NGHỆ TECHCARE</h4>
+                    <div class="small text-secondary">CÔNG TY TNHH BÁN LẺ &amp; DỊCH VỤ KỸ THUẬT TECHCARE</div>
+                    <div class="small text-secondary">Số 126 Hoàng Văn Thụ, TP. Thái Nguyên | Hotline: 1800 6868</div>
+                </div>
+            </div>
+            <div class="text-end">
+                <h5 class="fw-bold text-primary mb-1">HÓA ĐƠN GIÁ TRỊ GIA TĂNG (VAT)</h5>
+                <div class="small">Số HĐ: <strong>@Model.OrderCode</strong></div>
+                <div class="small text-success">Mã Bảo Hành: <strong>@(Model.WarrantyCode ?? ("BH-" + Model.OrderCode))</strong></div>
+                <div class="small text-secondary">Ngày: @Model.OrderDate.ToString("dd/MM/yyyy HH:mm")</div>
+            </div>
+        </div>
+
+        <!-- Customer info & QR Loyalty -->
+        <div class="row mb-3 align-items-center">
+            <div class="col-6">
+                <h6 class="fw-bold text-secondary text-uppercase small">Thông tin người mua hàng:</h6>
+                <div class="fw-bold text-dark">@Model.CustomerName</div>
+                <div>Điện thoại: @Model.CustomerPhone</div>
+                <div>Địa chỉ giao: @Model.ShippingAddress (@(Model.DeliveryType == "StorePickup" ? "Nhận tại showroom" : $"{Model.DistanceKm:0.#} km"))</div>
+            </div>
+            <div class="col-4 text-end">
+                <h6 class="fw-bold text-secondary text-uppercase small">Thanh toán &amp; Xác thực:</h6>
+                <div class="fw-bold">@Model.PaymentMethod - @Model.PaymentStatus</div>
+                <div class="small text-secondary">NV xác thực: @(Model.VerifiedBy ?? Model.StaffName ?? "Đang xử lý")</div>
+            </div>
+            <div class="col-2 text-center">
+                <img src="@loyaltyQrImg" alt="QR Tích Điểm" class="border rounded p-1" style="width: 82px; height: 82px;" />
+                <div style="font-size: 10px;" class="text-secondary mt-1">QR Tích Điểm</div>
+            </div>
+        </div>
+
+        <!-- Items Table -->
+        <table class="table table-bordered mb-3 align-middle">
+            <thead class="table-light small">
+                <tr>
+                    <th class="text-center" style="width: 40px;">STT</th>
+                    <th>Tên thiết bị &amp; Mã bảo hành</th>
+                    <th class="text-center" style="width: 55px;">SL</th>
+                    <th class="text-end" style="width: 120px;">Đơn giá gốc</th>
+                    <th class="text-end" style="width: 125px;">Đơn giá ưu đãi</th>
+                    <th class="text-end" style="width: 130px;">Thành tiền</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ int idx = 1; }
+                @foreach (var item in Model.OrderDetails)
+                {
+                    var origUnit = item.OriginalUnitPrice > 0 ? item.OriginalUnitPrice : item.UnitPrice;
+                    var discUnit = item.DiscountedUnitPrice > 0 ? item.DiscountedUnitPrice : item.UnitPrice;
+                    <tr>
+                        <td class="text-center">@(idx++)</td>
+                        <td>
+                            <div class="fw-bold text-dark">@item.ProductName</div>
+                            <div class="small text-secondary">BH @item.WarrantyMonths tháng | Mã BH: <code>@(item.WarrantyCode ?? Model.WarrantyCode)</code></div>
+                        </td>
+                        <td class="text-center">@item.Quantity</td>
+                        <td class="text-end text-secondary">@origUnit.ToString("N0") ₫</td>
+                        <td class="text-end fw-semibold text-danger">@discUnit.ToString("N0") ₫</td>
+                        <td class="text-end fw-bold">@((discUnit * item.Quantity).ToString("N0")) ₫</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="5" class="text-end fw-semibold">Tạm tính tiền hàng (theo giá bán):</td>
+                    <td class="text-end fw-bold">@Model.TotalAmount.ToString("N0") ₫</td>
+                </tr>
+                @if (Model.ComboDiscountAmount > 0)
+                {
+                    <tr>
+                        <td colspan="5" class="text-end text-success">Ưu đãi Combo mua kèm phụ kiện:</td>
+                        <td class="text-end text-success fw-semibold">-@Model.ComboDiscountAmount.ToString("N0") ₫</td>
+                    </tr>
+                }
+                @if (Model.StaffDiscountAmount > 0)
+                {
+                    <tr>
+                        <td colspan="5" class="text-end text-primary">Ưu đãi Nhân viên TechCare:</td>
+                        <td class="text-end text-primary fw-semibold">-@Model.StaffDiscountAmount.ToString("N0") ₫</td>
+                    </tr>
+                }
+                @if (Model.DiscountAmount > 0)
+                {
+                    <tr>
+                        <td colspan="5" class="text-end fw-bold text-success">Tổng chiết khấu Voucher &amp; Ưu đãi (@Model.DiscountCode):</td>
+                        <td class="text-end fw-bold text-success">-@Model.DiscountAmount.ToString("N0") ₫</td>
+                    </tr>
+                }
+                <tr>
+                    <td colspan="5" class="text-end fw-semibold">Giá trị hàng hóa trước thuế (đã trừ Voucher &amp; Ưu đãi):</td>
+                    <td class="text-end fw-semibold">@preVat.ToString("N0") ₫</td>
+                </tr>
+                <tr>
+                    <td colspan="5" class="text-end fw-semibold">Thuế GTGT (VAT 10% - tính đúng trên giá sau trừ Voucher):</td>
+                    <td class="text-end fw-semibold">@vat.ToString("N0") ₫</td>
+                </tr>
+                <tr>
+                    <td colspan="5" class="text-end fw-semibold">Phí vận chuyển (@Model.DistanceKm.ToString("0.#") km):</td>
+                    <td class="text-end fw-semibold">@(Model.ShippingFee == 0 ? "Miễn phí (0 ₫)" : Model.ShippingFee.ToString("N0") + " ₫")</td>
+                </tr>
+                <tr class="table-light">
+                    <td colspan="5" class="text-end fw-bold text-danger fs-6">TỔNG CỘNG THANH TOÁN (ĐÃ GỒM VAT &amp; SHIP):</td>
+                    <td class="text-end fw-bold text-danger fs-6">@Model.FinalAmount.ToString("N0") ₫</td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <!-- Signatures -->
+        <div class="row text-center mt-4">
+            <div class="col-6">
+                <div class="fw-bold text-secondary text-uppercase small">Người Mua Hàng</div>
+                <div class="small text-muted">(Ký và ghi rõ họ tên)</div>
+            </div>
+            <div class="col-6">
+                <div class="fw-bold text-secondary text-uppercase small">Đại Diện Thu Ngân TechCare</div>
+                <div class="small text-muted">@(Model.VerifiedBy ?? Model.StaffName ?? "Nhân viên TechCare")</div>
+            </div>
+        </div>
+
+        <div class="mt-4 pt-3 text-center small text-secondary border-top">
+            Quét mã QR ở trên để nhận +@Model.RewardPoints điểm thưởng TechCare &amp; chơi Game đổi mã giảm giá!
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,94 @@
+@model List<QLDT_DT.Models.RepairBranch>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Quản Lý Chi Nhánh Showroom & Trung Tâm Kỹ Thuật TechCare";
+}
+
+<div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom flex-wrap gap-2">
+        <div>
+            <h5 class="fw-bold text-dark mb-1"><i class="bi bi-geo-alt-fill text-danger me-2"></i> Danh Sách Chi Nhánh Showroom ("Chỗ Sửa Chữa")</h5>
+            <p class="text-secondary small mb-0">Địa chỉ trung tâm, hotline tiếp nhận và thời gian mở cửa hiển thị cho khách hàng</p>
+        </div>
+        <button type="button" class="btn btn-primary rounded-pill px-3 fw-bold" data-bs-toggle="modal" data-bs-target="#createBranchModal">
+            <i class="bi bi-plus-circle me-1"></i> Thêm Chi Nhánh Mới
+        </button>
+    </div>
+
+    <div class="row g-3">
+        @foreach (var b in Model)
+        {
+            <div class="col-lg-6">
+                <div class="card border rounded-4 p-3 bg-light h-100">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-building-check text-primary fs-4"></i>
+                            <h6 class="fw-bold text-dark mb-0">@b.Name</h6>
+                        </div>
+                        <span class="badge @(b.IsActive ? "bg-success-subtle text-success" : "bg-secondary-subtle text-secondary")">
+                            @(b.IsActive ? "Đang hoạt động" : "Tạm đóng cửa")
+                        </span>
+                    </div>
+
+                    <p class="small text-secondary mb-2">
+                        <i class="bi bi-geo-alt text-danger me-1"></i> <strong>Địa chỉ:</strong> @b.Address
+                    </p>
+
+                    <div class="d-flex justify-content-between align-items-center small text-secondary border-top pt-2 mt-auto">
+                        <div><i class="bi bi-telephone-fill text-success me-1"></i> Hotline: <strong>@b.Hotline</strong></div>
+                        <div><i class="bi bi-clock me-1 text-warning"></i> @b.OpeningHours</div>
+                    </div>
+
+                    <div class="mt-3 text-end">
+                        <form asp-action="ToggleBranch" method="post" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@b.Id" />
+                            <button type="submit" class="btn btn-sm @(b.IsActive ? "btn-outline-warning" : "btn-outline-success") rounded-pill px-3">
+                                @(b.IsActive ? "Tạm ngưng" : "Kích hoạt lại")
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Modal Thêm Chi Nhánh Mới -->
+<div class="modal fade" id="createBranchModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4 p-4">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="fw-bold text-dark mb-0">Thêm Chi Nhánh Showroom Mới</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="CreateBranch" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-secondary">Tên chi nhánh showroom <span class="text-danger">*</span></label>
+                        <input type="text" name="Name" class="form-control" placeholder="VD: Trung tâm Sửa chữa TechCare Quận 7" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-secondary">Địa chỉ cụ thể <span class="text-danger">*</span></label>
+                        <input type="text" name="Address" class="form-control" placeholder="Số nhà, đường, phường, quận..." required />
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold text-secondary">Hotline liên hệ</label>
+                            <input type="text" name="Hotline" class="form-control" placeholder="028.XXXX.XXXX" required />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold text-secondary">Giờ hoạt động</label>
+                            <input type="text" name="OpeningHours" class="form-control" value="08:00 - 21:30 (Thứ 2 - CN)" required />
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">Lưu Chi Nhánh</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,91 @@
+@model List<QLDT_DT.ViewModels.WarrantyLookupItemViewModel>
+@{
+    ViewData["Title"] = "Tự Kiểm Tra Mã Bảo Hành Điện Tử";
+    string? query = ViewBag.Query;
+}
+
+<div class="container py-4">
+    <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 bg-white mb-4 text-center">
+        <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-pill fw-bold mb-2 align-self-center">
+            <i class="bi bi-shield-check me-1"></i> BẢO HÀNH ĐIỆN TỬ TECHCARE
+        </span>
+        <h3 class="fw-bold text-dark mb-2">Tự Kiểm Tra Mã Bảo Hành Chính Hãng</h3>
+        <p class="text-secondary small mb-4">
+            Nhập <strong>Mã bảo hành (VD: BH-TC-...)</strong>, <strong>Mã đơn hàng (TC-... / POS-...)</strong> hoặc <strong>Số điện thoại</strong> mua hàng để hệ thống tự động kiểm tra thời hạn bảo hành
+        </p>
+
+        <form asp-action="WarrantyCheck" method="get" class="row g-2 justify-content-center">
+            <div class="col-md-7">
+                <input type="text" name="query" value="@query" class="form-control form-control-lg rounded-pill px-4" placeholder="Nhập Mã bảo hành, Mã đơn hàng hoặc SĐT (VD: 0912345678)..." required />
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary btn-lg rounded-pill w-100 fw-bold">
+                    <i class="bi bi-search me-1"></i> Kiểm tra ngay
+                </button>
+            </div>
+        </form>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(query))
+    {
+        if (!Model.Any())
+        {
+            <div class="card border-0 shadow-sm rounded-4 p-5 bg-white text-center">
+                <i class="bi bi-shield-x text-danger fs-1 mb-2"></i>
+                <h5 class="fw-bold text-dark">Không tìm thấy thông tin bảo hành cho "@query"</h5>
+                <p class="text-secondary small mb-0">Vui lòng kiểm tra lại mã bảo hành in trên hóa đơn / trang Chi tiết đơn hàng hoặc số điện thoại đặt mua.</p>
+            </div>
+        }
+        else
+        {
+            <div class="row g-3">
+                @foreach (var item in Model)
+                {
+                    <div class="col-md-6">
+                        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                            <div class="d-flex justify-content-between align-items-start gap-2 mb-3 pb-2 border-bottom">
+                                <div>
+                                    <div class="small text-secondary">Mã bảo hành điện tử</div>
+                                    <div class="fw-bold text-primary fs-5 font-monospace">@item.WarrantyCode</div>
+                                </div>
+                                <span class="badge @(item.IsValid ? "bg-success" : (item.IsVerified ? "bg-danger" : "bg-warning text-dark")) px-3 py-2 rounded-pill">
+                                    @item.StatusLabel
+                                </span>
+                            </div>
+
+                            <div class="d-flex align-items-center gap-3 mb-3">
+                                <img src="@item.ProductImage" alt="@item.ProductName" style="width: 64px; height: 64px; object-fit: contain;" class="rounded-3 border p-1 bg-light" onerror="this.onerror=null;this.src='/images/products/placeholder-phone.svg';" />
+                                <div>
+                                    <div class="fw-bold text-dark">@item.ProductName</div>
+                                    <div class="small text-secondary">Mã đơn: <code>@item.OrderCode</code> | SL: @item.Quantity</div>
+                                    <div class="small text-secondary">Khách hàng: <strong>@item.CustomerName</strong> (@item.CustomerPhone)</div>
+                                </div>
+                            </div>
+
+                            <div class="bg-light rounded-3 p-3 small d-flex flex-column gap-1 mb-3">
+                                <div class="d-flex justify-content-between">
+                                    <span class="text-secondary">Ngày kích hoạt BH:</span>
+                                    <span class="fw-semibold text-dark">@item.PurchaseDate.ToString("dd/MM/yyyy")</span>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span class="text-secondary">Thời hạn chính hãng:</span>
+                                    <span class="fw-semibold text-dark">@item.WarrantyMonths tháng</span>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span class="text-secondary">Ngày hết hạn BH:</span>
+                                    <span class="fw-bold @(item.IsValid ? "text-success" : "text-danger")">@item.ExpiryDate.ToString("dd/MM/yyyy")</span>
+                                </div>
+                            </div>
+
+                            <div class="text-end mt-auto">
+                                <a asp-controller="Repair" asp-action="Index" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold">
+                                    <i class="bi bi-tools me-1"></i> Gửi bảo hành / Đến nhà nhận máy
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    }
+</div>

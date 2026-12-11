@@ -1,0 +1,185 @@
+@model QLDT_DT.ViewModels.DashboardViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Bảng Điều Khiển Tổng Quan Doanh Nghiệp";
+}
+
+<!-- Stat Metric Cards -->
+<div class="row g-3 mb-4">
+    @if (User.IsInRole("Admin"))
+    {
+        <div class="col-xl-3 col-sm-6">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-secondary small fw-bold text-uppercase">Doanh Thu Doanh Nghiệp</span>
+                    <span class="badge bg-success-subtle text-success p-2 rounded-3"><i class="bi bi-graph-up-arrow fs-5"></i></span>
+                </div>
+                <h3 class="fw-bold text-dark price-display mb-1">@Model.TotalRevenue.ToString("N0") <span class="currency-vnd fs-5">₫</span></h3>
+                <span class="small text-success"><i class="bi bi-check-circle-fill me-1"></i> Đã thanh toán & hoàn thành</span>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="col-xl-3 col-sm-6">
+            <a asp-controller="AdminOrders" asp-action="Index" class="text-decoration-none">
+                <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-secondary small fw-bold text-uppercase">Đơn Chờ Xác Thực</span>
+                        <span class="badge bg-success-subtle text-success p-2 rounded-3"><i class="bi bi-shield-check fs-5"></i></span>
+                    </div>
+                    <h3 class="fw-bold text-dark mb-1">@Model.PendingOrders</h3>
+                    <span class="small text-primary"><i class="bi bi-arrow-right-circle me-1"></i> Xác thực đơn &amp; trừ kho</span>
+                </div>
+            </a>
+        </div>
+    }
+
+    <div class="col-xl-3 col-sm-6">
+        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="text-secondary small fw-bold text-uppercase">Tổng Đơn Hàng</span>
+                <span class="badge bg-primary-subtle text-primary p-2 rounded-3"><i class="bi bi-receipt fs-5"></i></span>
+            </div>
+            <h3 class="fw-bold text-dark mb-1">@Model.TotalOrders</h3>
+            <span class="small text-warning"><i class="bi bi-clock-history me-1"></i> @Model.PendingOrders đơn chờ xử lý</span>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-sm-6">
+        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="text-secondary small fw-bold text-uppercase">Phiếu Sửa Chữa</span>
+                <span class="badge bg-warning-subtle text-warning p-2 rounded-3"><i class="bi bi-tools fs-5"></i></span>
+            </div>
+            <h3 class="fw-bold text-dark mb-1">@Model.TotalRepairs</h3>
+            <span class="small text-info"><i class="bi bi-gear-wide-connected me-1"></i> @Model.ActiveRepairs máy đang tiếp nhận/sửa</span>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-sm-6">
+        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="text-secondary small fw-bold text-uppercase">Sản Phẩm Kinh Doanh</span>
+                <span class="badge bg-info-subtle text-info p-2 rounded-3"><i class="bi bi-phone fs-5"></i></span>
+            </div>
+            <h3 class="fw-bold text-dark mb-1">@Model.TotalProducts</h3>
+            <span class="small text-secondary"><i class="bi bi-people-fill me-1"></i> @Model.TotalCustomers khách hàng</span>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Links Bar -->
+<div class="card border-0 shadow-sm rounded-4 p-3 bg-white mb-4">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <span class="fw-bold text-dark me-2"><i class="bi bi-lightning-charge-fill text-warning"></i> Thao tác nhanh:</span>
+        <a asp-controller="Pos" asp-action="Index" class="btn btn-primary btn-sm rounded-pill px-3">
+            <i class="bi bi-calculator me-1"></i> Mở quầy POS bán tại chỗ
+        </a>
+        <a asp-controller="AdminOrders" asp-action="Index" class="btn btn-success btn-sm rounded-pill px-3 fw-bold">
+            <i class="bi bi-shield-check me-1"></i> Xác thực đơn hàng &amp; Trừ kho
+        </a>
+        <a asp-controller="AdminChat" asp-action="Index" class="btn btn-info btn-sm rounded-pill px-3 text-dark fw-semibold">
+            <i class="bi bi-chat-heart-fill me-1"></i> Chat với Khách hàng
+        </a>
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-controller="AdminProducts" asp-action="Create" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                <i class="bi bi-plus-circle me-1"></i> Thêm điện thoại mới (Admin)
+            </a>
+            <a asp-controller="AdminDiscounts" asp-action="Create" class="btn btn-outline-success btn-sm rounded-pill px-3">
+                <i class="bi bi-tag-fill me-1"></i> Tạo voucher giảm giá (Admin)
+            </a>
+            <a asp-controller="AdminInventory" asp-action="CreateReceipt" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="bi bi-box-arrow-in-down me-1"></i> Nhập kho nhà cung cấp (Admin)
+            </a>
+        }
+        <a asp-controller="AdminRepairs" asp-action="Index" class="btn btn-outline-warning btn-sm rounded-pill px-3 text-dark">
+            <i class="bi bi-tools me-1"></i> Xem phiếu tiếp nhận máy
+        </a>
+        <a asp-controller="AdminProducts" asp-action="Index" class="btn btn-outline-info btn-sm rounded-pill px-3 text-dark">
+            <i class="bi bi-phone me-1"></i> Tra cứu danh mục sản phẩm
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Đơn hàng gần đây -->
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold text-dark mb-0"><i class="bi bi-receipt-cutoff text-primary me-2"></i> Đơn Hàng Mới Nhất</h5>
+                <a asp-controller="AdminOrders" asp-action="Index" class="small text-decoration-none text-primary">Xem tất cả &rarr;</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small text-nowrap">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="white-space: nowrap;">Mã đơn</th>
+                            <th style="white-space: nowrap;">Khách hàng</th>
+                            <th style="white-space: nowrap;">Ngày đặt</th>
+                            <th class="text-end" style="white-space: nowrap;">Tổng tiền</th>
+                            <th style="white-space: nowrap;">Xác thực &amp; Kho</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var o in Model.RecentOrders)
+                        {
+                            <tr>
+                                <td class="fw-bold text-primary" style="white-space: nowrap;">
+                                    <a asp-controller="AdminOrders" asp-action="Details" asp-route-id="@o.Id">@o.OrderCode</a>
+                                </td>
+                                <td style="white-space: nowrap;">@o.CustomerName</td>
+                                <td class="text-secondary" style="white-space: nowrap;">@o.OrderDate.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td class="text-end fw-bold price-display text-dark" style="white-space: nowrap;">@o.FinalAmount.ToString("N0") ₫</td>
+                                <td style="white-space: nowrap;">
+                                    @if (o.IsStockDeducted)
+                                    {
+                                        <span class="badge bg-success-subtle text-success"><i class="bi bi-check2-all"></i> Đã xác thực</span>
+                                    }
+                                    else if (o.OrderStatus != "DaHuy")
+                                    {
+                                        <form asp-controller="AdminOrders" asp-action="VerifyAndConfirm" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@o.Id" />
+                                            <button type="submit" class="btn btn-success btn-sm rounded-pill px-2 py-0 fw-bold" style="font-size: 0.72rem;">Xác thực</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary-subtle text-secondary">Đã hủy</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cảnh báo tồn kho thấp -->
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold text-dark mb-0"><i class="bi bi-exclamation-diamond-fill text-danger me-2"></i> Cảnh Báo Sắp Hết Hàng</h5>
+                <a asp-controller="AdminInventory" asp-action="Index" class="small text-decoration-none text-primary">Kho &rarr;</a>
+            </div>
+            <div class="list-group list-group-flush small">
+                @foreach (var p in Model.LowStockProducts)
+                {
+                    <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <img src="@p.ImageUrl" style="width: 36px; height: 36px; object-fit: contain;" class="border rounded p-1 bg-white" onerror="this.onerror=null;this.src='/images/products/placeholder-phone.svg';" />
+                            <div>
+                                <div class="fw-bold text-dark text-truncate" style="max-width: 180px;">@p.Name</div>
+                                <div class="text-secondary" style="font-size: 0.725rem;">SKU: @p.SKU</div>
+                            </div>
+                        </div>
+                        <span class="badge bg-danger rounded-pill px-2 py-1">Còn @p.StockQuantity máy</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

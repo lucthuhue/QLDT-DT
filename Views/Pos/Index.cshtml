@@ -1,0 +1,409 @@
+@model QLDT_DT.ViewModels.PosViewModel
+@{
+    Layout = null; // POS uses dedicated full-screen layout
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TechCare POS - Quầy Thu Ngân Bán Hàng Tại Chỗ</title>
+    <!-- Google Fonts for Vietnamese Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        body {
+            background-color: #f1f5f9;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .pos-header {
+            height: 56px;
+            background-color: #0f172a;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            flex-shrink: 0;
+        }
+        .pos-main {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+        .pos-catalog {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 16px;
+            overflow: hidden;
+        }
+        .pos-products-grid {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 6px;
+        }
+        .pos-cart-panel {
+            width: 420px;
+            background-color: #ffffff;
+            border-left: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+        .pos-cart-items {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+        }
+        .pos-cart-footer {
+            padding: 16px;
+            border-top: 1px solid #e2e8f0;
+            background-color: #f8fafc;
+        }
+        .pos-item-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 12px;
+            cursor: pointer;
+            transition: all 0.15s;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+        .pos-item-card:hover {
+            border-color: var(--primary);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+    <!-- POS Header -->
+    <header class="pos-header">
+        <div class="d-flex align-items-center gap-3">
+            <a asp-controller="Admin" asp-action="Index" class="text-white text-decoration-none d-flex align-items-center gap-2">
+                <img src="~/images/logo.png" alt="TechCare" style="width: 32px; height: 32px; object-fit: contain;" class="bg-white rounded-2 p-1" />
+                <span class="fw-bold">Tech<span class="text-primary">Care</span> POS</span>
+            </a>
+            <span class="badge bg-success-subtle text-success">Trực tuyến</span>
+        </div>
+
+        <div class="d-flex align-items-center gap-3">
+            <span class="small text-secondary"><i class="bi bi-person-circle me-1"></i> Thu ngân: <strong>@User.Identity?.Name</strong></span>
+            <a asp-controller="Admin" asp-action="Index" class="btn btn-outline-light btn-sm rounded-pill px-3">
+                <i class="bi bi-speedometer2 me-1"></i> Trang quản trị
+            </a>
+            <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3 text-white">
+                <i class="bi bi-box-arrow-up-right me-1"></i> Cửa hàng Web
+            </a>
+        </div>
+    </header>
+
+    <!-- POS Main Work Area -->
+    <div class="pos-main">
+        <!-- Catalog & Product Grid (Left) -->
+        <div class="pos-catalog">
+            <!-- Search & Category Filter Pills -->
+            <div class="d-flex gap-2 mb-3">
+                <div class="position-relative flex-grow-1">
+                    <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-secondary"></i>
+                    <input type="text" id="posSearchInput" class="form-control rounded-pill ps-5" placeholder="Tìm sản phẩm theo tên hoặc mã SKU / Serial..." oninput="filterProducts()" />
+                </div>
+            </div>
+
+            <div class="d-flex gap-1 overflow-auto pb-2 mb-3">
+                <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 active category-pill" onclick="filterCategory(0, this)">Tất cả</button>
+                @foreach (var c in Model.Categories)
+                {
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 category-pill text-nowrap" onclick="filterCategory(@c.Id, this)">
+                        @c.Name
+                    </button>
+                }
+            </div>
+
+            <!-- Products List -->
+            <div class="pos-products-grid">
+                <div class="row g-2" id="posProductsList">
+                    @foreach (var p in Model.Products)
+                    {
+                        <div class="col-xl-3 col-lg-4 col-md-6 product-grid-item" data-id="@p.Id" data-name="@p.Name.ToLower()" data-sku="@p.SKU.ToLower()" data-cat="@p.CategoryId" data-price="@p.SalePrice" data-stock="@p.StockQuantity" data-img="@p.ImageUrl">
+                            <div class="pos-item-card" onclick="addToPosCart(@p.Id, '@p.Name.Replace("'", "")', @p.SalePrice, @p.StockQuantity, '@p.ImageUrl')">
+                                <div class="text-center mb-2" style="height: 100px;">
+                                    <img src="@p.ImageUrl" alt="@p.Name" style="max-height: 90px; max-width: 100%; object-fit: contain;" onerror="this.onerror=null;this.src='/images/products/placeholder-phone.svg';" />
+                                </div>
+                                <div class="small fw-bold text-dark text-truncate" title="@p.Name">@p.Name</div>
+                                <div class="d-flex justify-content-between align-items-center mt-auto pt-2 border-top">
+                                    <span class="fw-bold text-danger price-display small">@p.SalePrice.ToString("N0") ₫</span>
+                                    <span class="badge @(p.StockQuantity <= 5 ? "bg-danger" : "bg-light text-secondary border")" style="font-size: 0.7rem;">Kho: @p.StockQuantity</span>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- POS Cart Panel (Right) -->
+        <div class="pos-cart-panel shadow-sm">
+            <!-- Customer Selector -->
+            <div class="p-3 border-bottom bg-light">
+                <div class="d-flex gap-2 mb-2">
+                    <input type="text" id="custPhone" class="form-control form-control-sm" placeholder="SĐT khách hàng (09...)" />
+                    <input type="text" id="custName" class="form-control form-control-sm" placeholder="Họ tên khách" />
+                </div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="small fw-bold text-dark"><i class="bi bi-cart3 text-primary me-1"></i> Giỏ Hàng Quầy POS</span>
+                    <button type="button" class="btn btn-link btn-sm text-danger p-0 small text-decoration-none" onclick="clearPosCart()"><i class="bi bi-trash"></i> Xóa tất cả</button>
+                </div>
+            </div>
+
+            <!-- Cart Items -->
+            <div class="pos-cart-items" id="posCartContainer">
+                <div class="text-center py-5 text-secondary opacity-50" id="emptyCartNotice">
+                    <i class="bi bi-cart-x fs-1 d-block mb-2"></i>
+                    <p class="small">Chưa có sản phẩm nào trong hóa đơn</p>
+                </div>
+            </div>
+
+            <!-- Cart Footer & Checkout -->
+            <div class="pos-cart-footer">
+                <div class="d-flex justify-content-between text-secondary small mb-1">
+                    <span>Tổng phụ (Subtotal):</span>
+                    <span id="posSubtotal" class="fw-bold text-dark price-display">0 ₫</span>
+                </div>
+                <div class="d-flex justify-content-between text-secondary small mb-2">
+                    <span>Giảm giá trực tiếp (₫):</span>
+                    <input type="number" id="posDiscount" class="form-control form-control-sm text-end" style="width: 120px;" value="0" min="0" oninput="renderPosCart()" />
+                </div>
+                <div class="mb-2 d-flex flex-wrap gap-1">
+                    <button type="button" class="btn btn-outline-warning btn-sm py-0 px-2" style="font-size: 0.75rem;" onclick="applyPosPercent(30)">🎓 Thẻ SV -30%</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" style="font-size: 0.75rem;" onclick="applyPosPercent(10)">📅 Giảm ngày -10%</button>
+                    <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" style="font-size: 0.75rem;" onclick="applyPosPercent(40)">🎓+📅 SV & Ngày -40%</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 0.75rem;" onclick="applyPosPercent(0)">0₫</button>
+                </div>
+                <div class="d-flex justify-content-between align-items-baseline border-top pt-2 mb-3">
+                    <span class="fs-6 fw-bold text-dark">Khách cần trả:</span>
+                    <span class="fs-4 fw-bold text-danger price-display" id="posTotal">0 ₫</span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-secondary">Hình thức thanh toán:</label>
+                    <select id="posPaymentMethod" class="form-select form-select-sm">
+                        <option value="Tiền mặt">💵 Tiền mặt (Cash)</option>
+                        <option value="VietQR">📱 Chuyển khoản VietQR</option>
+                        <option value="Thẻ ATM/POS">💳 Quẹt thẻ ngân hàng (POS)</option>
+                    </select>
+                </div>
+
+                @Html.AntiForgeryToken()
+                <button type="button" class="btn btn-primary w-100 py-3 rounded-3 fw-bold fs-6 shadow-sm" onclick="processPosCheckout()">
+                    <i class="bi bi-check2-circle me-1"></i> THANH TOÁN & IN HÓA ĐƠN
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Thanh Toán VietQR Thành Công -->
+    <div class="modal fade" id="posSuccessModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 p-4 text-center">
+                <div class="text-success mb-2">
+                    <i class="bi bi-check-circle-fill" style="font-size: 3.5rem;"></i>
+                </div>
+                <h4 class="fw-bold text-dark mb-1">THANH TOÁN THÀNH CÔNG!</h4>
+                <p class="text-secondary small mb-3">Hóa đơn bán lẻ đã được ghi nhận trên hệ thống TechCare.</p>
+                <div class="bg-light p-3 rounded-3 text-start small mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-secondary">Mã hóa đơn:</span>
+                        <strong class="text-primary" id="modalOrderCode">POS-20261120-XXXX</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-secondary">Số tiền:</span>
+                        <strong class="text-danger" id="modalFinalAmount">0 ₫</strong>
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-secondary w-50 rounded-pill" data-bs-dismiss="modal">Đóng</button>
+                    <button type="button" class="btn btn-primary w-50 rounded-pill" onclick="window.location.reload()">Đơn mới</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let posCart = [];
+        let selectedCategory = 0;
+
+        function addToPosCart(id, name, price, stock, img) {
+            let item = posCart.find(x => x.id === id);
+            if (item) {
+                if (item.qty >= stock) {
+                    alert('Kho chỉ còn ' + stock + ' máy!');
+                    return;
+                }
+                item.qty++;
+            } else {
+                if (stock <= 0) {
+                    alert('Sản phẩm đã hết hàng!');
+                    return;
+                }
+                posCart.push({ id, name, price, stock, img, qty: 1 });
+            }
+            renderPosCart();
+        }
+
+        function updatePosQty(id, delta) {
+            let item = posCart.find(x => x.id === id);
+            if (!item) return;
+            item.qty += delta;
+            if (item.qty <= 0) {
+                posCart = posCart.filter(x => x.id !== id);
+            } else if (item.qty > item.stock) {
+                alert('Kho chỉ còn ' + item.stock + ' sản phẩm!');
+                item.qty = item.stock;
+            }
+            renderPosCart();
+        }
+
+        function removePosItem(id) {
+            posCart = posCart.filter(x => x.id !== id);
+            renderPosCart();
+        }
+
+        function clearPosCart() {
+            posCart = [];
+            renderPosCart();
+        }
+
+        function renderPosCart() {
+            const container = document.getElementById('posCartContainer');
+            if (posCart.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-5 text-secondary opacity-50" id="emptyCartNotice">
+                        <i class="bi bi-cart-x fs-1 d-block mb-2"></i>
+                        <p class="small">Chưa có sản phẩm nào trong hóa đơn</p>
+                    </div>`;
+                document.getElementById('posSubtotal').innerText = '0 ₫';
+                document.getElementById('posTotal').innerText = '0 ₫';
+                return;
+            }
+
+            let subtotal = 0;
+            let html = '<div class="d-flex flex-column gap-2">';
+            posCart.forEach(item => {
+                let itemTotal = item.price * item.qty;
+                subtotal += itemTotal;
+                html += `
+                    <div class="border rounded-3 p-2 bg-light d-flex align-items-center justify-content-between">
+                        <div class="d-flex align-items-center gap-2" style="max-width: 60%;">
+                            <img src="${item.img}" style="width: 38px; height: 38px; object-fit: contain;" class="bg-white rounded p-1" onerror="this.onerror=null;this.src='/images/products/placeholder-phone.svg';" />
+                            <div>
+                                <div class="small fw-bold text-dark text-truncate" style="max-width: 140px;">${item.name}</div>
+                                <div class="small text-danger fw-semibold">${item.price.toLocaleString('vi-VN')} ₫</div>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-1">
+                            <button type="button" class="btn btn-sm btn-outline-secondary px-2 py-0" onclick="updatePosQty(${item.id}, -1)">-</button>
+                            <span class="small fw-bold px-1">${item.qty}</span>
+                            <button type="button" class="btn btn-sm btn-outline-secondary px-2 py-0" onclick="updatePosQty(${item.id}, 1)">+</button>
+                            <button type="button" class="btn btn-link text-danger p-0 ms-1" onclick="removePosItem(${item.id})"><i class="bi bi-x fs-5"></i></button>
+                        </div>
+                    </div>`;
+            });
+            html += '</div>';
+            container.innerHTML = html;
+
+            let discount = parseFloat(document.getElementById('posDiscount').value) || 0;
+            let total = Math.max(0, subtotal - discount);
+
+            document.getElementById('posSubtotal').innerText = subtotal.toLocaleString('vi-VN') + ' ₫';
+            document.getElementById('posTotal').innerText = total.toLocaleString('vi-VN') + ' ₫';
+        }
+
+        function filterProducts() {
+            let term = document.getElementById('posSearchInput').value.toLowerCase().trim();
+            document.querySelectorAll('.product-grid-item').forEach(el => {
+                let name = el.getAttribute('data-name');
+                let sku = el.getAttribute('data-sku');
+                let cat = parseInt(el.getAttribute('data-cat'));
+
+                let matchCat = (selectedCategory === 0 || cat === selectedCategory);
+                let matchText = (!term || name.includes(term) || sku.includes(term));
+
+                if (matchCat && matchText) {
+                    el.style.display = 'block';
+                } else {
+                    el.style.display = 'none';
+                }
+            });
+        }
+
+        function filterCategory(catId, btn) {
+            selectedCategory = catId;
+            document.querySelectorAll('.category-pill').forEach(b => {
+                b.classList.remove('btn-primary', 'active');
+                b.classList.add('btn-outline-secondary');
+            });
+            btn.classList.remove('btn-outline-secondary');
+            btn.classList.add('btn-primary', 'active');
+            filterProducts();
+        }
+
+        async function processPosCheckout() {
+            if (posCart.length === 0) {
+                alert('Vui lòng chọn sản phẩm vào đơn!');
+                return;
+            }
+
+            let custPhone = document.getElementById('custPhone').value;
+            let custName = document.getElementById('custName').value;
+            let paymentMethod = document.getElementById('posPaymentMethod').value;
+            let discount = parseFloat(document.getElementById('posDiscount').value) || 0;
+
+            let token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+
+            let payload = {
+                CustomerPhone: custPhone,
+                CustomerName: custName,
+                PaymentMethod: paymentMethod,
+                DiscountAmount: discount,
+                Items: posCart.map(x => ({ ProductId: x.id, Quantity: x.qty }))
+            };
+
+            try {
+                let res = await fetch('/Pos/CreateOrder', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': token
+                    },
+                    body: JSON.stringify(payload)
+                });
+                let data = await res.json();
+                if (data.success) {
+                    document.getElementById('modalOrderCode').innerText = data.orderCode;
+                    document.getElementById('modalFinalAmount').innerText = data.finalAmount.toLocaleString('vi-VN') + ' ₫';
+                    let modal = new bootstrap.Modal(document.getElementById('posSuccessModal'));
+                    modal.show();
+                    posCart = [];
+                    renderPosCart();
+                } else {
+                    alert('Lỗi: ' + data.message);
+                }
+            } catch (e) {
+                alert('Có lỗi khi tạo đơn hàng: ' + e.message);
+            }
+        }
+    </script>
+</body>
+</html>

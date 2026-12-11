@@ -1,0 +1,74 @@
+@model QLDT_DT.ViewModels.CreateUserViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Tạo Tài Khoản Người Dùng Mới";
+}
+
+<div class="card border-0 shadow-sm rounded-4 p-4 bg-white" style="max-width: 650px; margin: auto;">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom">
+        <h5 class="fw-bold text-dark mb-0"><i class="bi bi-person-plus-fill text-primary me-2"></i> Tạo Tài Khoản Quản Trị / Nhân Viên</h5>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Quay lại danh sách</a>
+    </div>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-danger p-3 rounded-3 small mb-3">
+            <div asp-validation-summary="All" class="text-danger fw-semibold"></div>
+        </div>
+    }
+
+    <form asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Tên đăng nhập (Username) <span class="text-danger">*</span></label>
+                <input asp-for="Username" class="form-control" placeholder="nhanvien_pos2" required />
+                <span asp-validation-for="Username" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Mật khẩu khởi tạo <span class="text-danger">*</span></label>
+                <input asp-for="Password" type="password" class="form-control" placeholder="••••••••" required />
+                <span asp-validation-for="Password" class="text-danger small"></span>
+            </div>
+
+            <div class="col-12">
+                <label class="form-label small fw-semibold text-secondary">Họ và tên nhân viên <span class="text-danger">*</span></label>
+                <input asp-for="FullName" class="form-control" placeholder="Lê Minh Anh" required />
+                <span asp-validation-for="FullName" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Số điện thoại liên hệ</label>
+                <input asp-for="PhoneNumber" class="form-control" placeholder="09xxxxxxxx" />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Địa chỉ Email</label>
+                <input asp-for="Email" type="email" class="form-control" placeholder="email@techcare.vn" />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Phân quyền vai trò (Role) <span class="text-danger">*</span></label>
+                <select asp-for="Role" class="form-select" required>
+                    <option value="Staff">Nhân Viên Thu Ngân / Bán Hàng (Staff)</option>
+                    <option value="Admin">Quản Trị Viên Toàn Quyền (Admin)</option>
+                    <option value="Customer">Khách Hàng Thành Viên (Customer)</option>
+                </select>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Phòng ban / Bộ phận</label>
+                <input asp-for="Department" class="form-control" placeholder="Bán hàng & POS, Kỹ thuật..." />
+            </div>
+
+            <div class="col-12 mt-4 text-end">
+                <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4 me-2">Hủy</a>
+                <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">
+                    <i class="bi bi-person-check-fill me-1"></i> Tạo Tài Khoản
+                </button>
+            </div>
+        </div>
+    </form>
+</div>

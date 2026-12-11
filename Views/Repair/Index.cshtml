@@ -1,0 +1,291 @@
+@model QLDT_DT.ViewModels.RepairBookingViewModel
+@{
+    ViewData["Title"] = "Trung Tâm Sửa Chữa & Bảo Hành TechCare";
+    var services = ViewBag.Services as List<QLDT_DT.Models.RepairService> ?? new List<QLDT_DT.Models.RepairService>();
+    var branches = ViewBag.Branches as List<QLDT_DT.Models.RepairBranch> ?? new List<QLDT_DT.Models.RepairBranch>();
+}
+
+<div class="container py-4">
+    <!-- Header banner -->
+    <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 bg-white mb-4 position-relative overflow-hidden">
+        <div class="row align-items-center">
+            <div class="col-lg-7">
+                <span class="badge bg-danger text-uppercase px-3 py-2 rounded-pill fw-bold mb-2">HỆ THỐNG SỬA CHỮA CHÍNH HÃNG</span>
+                <h2 class="fw-bold text-dark mb-3">Trung Tâm Kỹ Thuật & Ép Kính Tech<span class="text-primary">Care</span></h2>
+                <p class="lead text-secondary fs-6 mb-4">
+                    Chuyên sửa chữa, thay màn hình, thay pin, ép kính điện thoại Apple iPhone, Samsung Galaxy, Xiaomi và Laptop. Linh kiện chính hãng, thợ lành nghề trực tiếp thao tác, lấy ngay sau 30 phút.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="#bookingForm" class="btn btn-primary px-4 py-2 rounded-pill fw-bold shadow-sm">
+                        <i class="bi bi-calendar-plus me-1"></i> Đặt lịch sửa chữa (Giảm 10%)
+                    </a>
+                    <a asp-action="Tracking" class="btn btn-outline-secondary px-4 py-2 rounded-pill fw-bold">
+                        <i class="bi bi-search me-1"></i> Tra cứu tiến độ máy
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-5 text-center mt-4 mt-lg-0">
+                <img src="~/images/logo.png" alt="TechCare Repair" class="img-fluid" style="max-height: 200px;" />
+            </div>
+        </div>
+    </div>
+
+    <!-- Hệ thống showroom & Chỗ sửa chữa -->
+    <div class="mb-5">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h4 class="fw-bold text-dark mb-1"><i class="bi bi-geo-alt-fill text-danger me-2"></i> Danh Sách Chi Nhánh Showroom & Trung Tâm Sửa Chữa</h4>
+                <p class="text-secondary small mb-0">Quý khách có thể mang máy đến trực tiếp bất kỳ chi nhánh nào dưới đây</p>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            @foreach (var b in branches)
+            {
+                <div class="col-lg-3 col-md-6">
+                    <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <i class="bi bi-building-fill-check text-primary fs-4"></i>
+                            <h6 class="fw-bold text-dark mb-0">@b.Name</h6>
+                        </div>
+                        <p class="small text-secondary mb-2" style="font-size: 0.8rem; min-height: 38px;">
+                            <i class="bi bi-geo-alt text-danger me-1"></i> @b.Address
+                        </p>
+                        <div class="small text-dark mb-1">
+                            <i class="bi bi-telephone-fill text-success me-1"></i> Hotline: <strong>@b.Hotline</strong>
+                        </div>
+                        <div class="small text-muted" style="font-size: 0.75rem;">
+                            <i class="bi bi-clock me-1 text-warning"></i> @b.OpeningHours
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Bảng giá dịch vụ sửa chữa niêm yết -->
+    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-5">
+        <h4 class="fw-bold text-dark mb-1"><i class="bi bi-tags-fill text-warning me-2"></i> Bảng Giá Dịch Vụ Sửa Chữa Niêm Yết Công Khai</h4>
+        <p class="text-secondary small mb-3">Cam kết không phát sinh chi phí. Miễn phí công kiểm tra & tư vấn lỗi.</p>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light small">
+                    <tr>
+                        <th style="min-width: 250px;">Dịch vụ kỹ thuật chung (Mọi thiết bị)</th>
+                        <th>Thiết bị áp dụng</th>
+                        <th>Thời gian xử lý</th>
+                        <th>Bảo hành</th>
+                        <th class="text-end">Chi phí xấp xỉ tham khảo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in services)
+                    {
+                        <tr>
+                            <td class="fw-bold text-dark">
+                                <i class="bi bi-wrench me-1 text-primary"></i> @s.ServiceName
+                            </td>
+                            <td><span class="badge bg-light text-dark border text-wrap text-start">@s.DeviceType</span></td>
+                            <td><i class="bi bi-stopwatch text-warning me-1"></i> @s.EstimatedTime</td>
+                            <td><i class="bi bi-shield-check text-success me-1"></i> @s.WarrantyPeriod</td>
+                            <td class="text-end">
+                                <div class="fw-bold text-danger price-display">@(s.ApproxPriceRange ?? ("~ " + s.EstimatedCost.ToString("N0") + " ₫"))</div>
+                                <div class="text-secondary" style="font-size: 0.72rem;">Mức cơ bản: @s.EstimatedCost.ToString("N0") ₫</div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Form Đặt lịch hẹn sửa chữa trực tuyến -->
+    <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 bg-white" id="bookingForm">
+        <div class="row g-4">
+            <div class="col-lg-5">
+                <h4 class="fw-bold text-dark mb-2"><i class="bi bi-calendar2-check-fill text-primary me-2"></i> Đặt Lịch Sửa Chữa Trực Tuyến</h4>
+                <p class="text-secondary small mb-4">
+                    Đặt lịch trước để được xếp thợ ưu tiên, không phải chờ đợi và nhận ngay mã giảm giá 10% phí dịch vụ sửa chữa!
+                </p>
+                <div class="border rounded-4 p-3 bg-light small text-secondary d-flex flex-column gap-2 mb-3">
+                    <div><i class="bi bi-check-circle-fill text-success me-2"></i> Kỹ thuật viên kiểm tra máy và báo giá trước khi làm.</div>
+                    <div><i class="bi bi-check-circle-fill text-success me-2"></i> Khách hàng trực tiếp ký tên lên linh kiện (màn hình, bo mạch).</div>
+                    <div><i class="bi bi-check-circle-fill text-success me-2"></i> Theo dõi trực tuyến qua mã phiếu SMS gửi về điện thoại.</div>
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                <form asp-action="CreateRequest" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Họ và tên khách hàng <span class="text-danger">*</span></label>
+                            <input asp-for="CustomerName" class="form-control" placeholder="Trần Minh Hoàng" required />
+                            <span asp-validation-for="CustomerName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Số điện thoại <span class="text-danger">*</span></label>
+                            <input asp-for="PhoneNumber" class="form-control" placeholder="0912345678 (để nhận mã phiếu)" required />
+                            <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Dòng máy / Thiết bị <span class="text-danger">*</span></label>
+                            <input asp-for="DeviceModel" class="form-control" placeholder="VD: iPhone 15 Pro Max, Galaxy S23..." required />
+                            <span asp-validation-for="DeviceModel" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Số IMEI / Serial (nếu biết)</label>
+                            <input asp-for="IMEI" class="form-control" placeholder="Nhấn *#06# trên điện thoại" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Chọn dịch vụ sửa chữa (Áp dụng mọi thiết bị)</label>
+                            <select asp-for="ServiceId" id="repairServiceSelect" class="form-select" onchange="updateApproxRepairTotal()">
+                                <option value="" data-price="0" data-range="Kiểm tra báo giá miễn phí">-- Chọn dịch vụ cần làm --</option>
+                                @foreach (var s in services)
+                                {
+                                    <option value="@s.Id" data-price="@s.EstimatedCost" data-range="@(s.ApproxPriceRange ?? ("~ " + s.EstimatedCost.ToString("N0") + " ₫"))">
+                                        @s.ServiceName (@(s.ApproxPriceRange ?? ("~ " + s.EstimatedCost.ToString("N0") + " ₫")))
+                                    </option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Chọn chi nhánh xử lý <span class="text-danger">*</span></label>
+                            <select asp-for="BranchId" class="form-select" required>
+                                <option value="">-- Chọn showroom tiếp nhận --</option>
+                                @foreach (var b in branches)
+                                {
+                                    <option value="@b.Id">@b.Name</option>
+                                }
+                            </select>
+                            <span asp-validation-for="BranchId" class="text-danger small"></span>
+                        </div>
+
+                        <!-- Hình thức tiếp nhận: Mang tới cửa hàng vs Nhân viên đến nhà nhận -->
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold text-secondary">Hình thức giao nhận máy sửa chữa <span class="text-danger">*</span></label>
+                            <div class="row g-2">
+                                <div class="col-md-6">
+                                    <label class="border rounded-3 p-3 d-flex align-items-start gap-2 bg-light cursor-pointer h-100">
+                                        <input type="radio" asp-for="ServiceDeliveryType" value="AtBranch" class="form-check-input mt-1" checked onchange="togglePickupFields()" />
+                                        <div>
+                                            <div class="fw-bold text-dark small"><i class="bi bi-shop text-primary me-1"></i> Mang máy đến chi nhánh</div>
+                                            <div class="text-success fw-semibold" style="font-size: 0.75rem;">Miễn phí giao nhận (0 ₫)</div>
+                                        </div>
+                                    </label>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="border rounded-3 p-3 d-flex align-items-start gap-2 bg-light cursor-pointer h-100">
+                                        <input type="radio" asp-for="ServiceDeliveryType" value="HomePickup" class="form-check-input mt-1" onchange="togglePickupFields()" />
+                                        <div>
+                                            <div class="fw-bold text-dark small"><i class="bi bi-truck text-danger me-1"></i> Nhân viên đến nhà nhận &amp; giao trả</div>
+                                            <div class="text-secondary" style="font-size: 0.75rem;">Miễn phí &le; 5 km; xa hơn tính phí từ 20.000 ₫</div>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="homePickupBox" class="col-12" style="display: none;">
+                            <div class="border border-primary-subtle rounded-4 p-3 bg-primary-subtle bg-opacity-25">
+                                <div class="row g-2">
+                                    <div class="col-md-7">
+                                        <label class="form-label small fw-semibold text-dark">Địa chỉ nhà để nhân viên đến nhận máy <span class="text-danger">*</span></label>
+                                        <input asp-for="PickupAddress" id="pickupAddressInput" class="form-control form-control-sm" placeholder="Số nhà, đường, phường/xã, TP..." oninput="autoEstimateRepairKm()" />
+                                        <span asp-validation-for="PickupAddress" class="text-danger small"></span>
+                                    </div>
+                                    <div class="col-md-5">
+                                        <label class="form-label small fw-semibold text-dark">Khoảng cách ước tính (km)</label>
+                                        <div class="input-group input-group-sm">
+                                            <input asp-for="DistanceKm" id="repairDistanceInput" type="number" step="0.5" min="0" max="1000" class="form-control" oninput="calcRepairPickupFee()" />
+                                            <span class="input-group-text">km</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-12">
+                                        <select class="form-select form-select-sm" onchange="if(this.value){ document.getElementById('repairDistanceInput').value=this.value; calcRepairPickupFee(); }">
+                                            <option value="">-- Chọn nhanh khu vực để tính phí đến nhà nhận --</option>
+                                            <option value="3">Trung tâm TP. Thái Nguyên (gần &le; 5 km) - Miễn phí 0 ₫</option>
+                                            <option value="10">Ngoại thành TP. Thái Nguyên (5 - 15 km) - 20.000 ₫</option>
+                                            <option value="22">TP. Sông Công / Phổ Yên / Đại Từ (15 - 30 km) - 40.000 ₫</option>
+                                            <option value="75">Hà Nội / Tỉnh lân cận (30 - 100 km) - 60.000 ₫</option>
+                                            <option value="150">Tỉnh thành khác (&gt; 100 km) - 80.000 ₫</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-12 d-flex justify-content-between align-items-center pt-1">
+                                        <span class="small text-secondary">Phí nhân viên đến nhà nhận &amp; giao trả:</span>
+                                        <span class="fw-bold text-danger" id="repairPickupFeeDisplay">Miễn phí (0 ₫)</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold text-secondary">Mô tả tình trạng lỗi / Triệu chứng của máy <span class="text-danger">*</span></label>
+                            <textarea asp-for="IssueDescription" class="form-control" rows="3" placeholder="VD: Rơi vỡ màn hình ngoài, cảm ứng vẫn vuốt được, pin tụt nhanh sập nguồn..." required></textarea>
+                            <span asp-validation-for="IssueDescription" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <div class="rounded-3 p-3 bg-light border d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <div class="small text-secondary">
+                                    <i class="bi bi-cash-coin text-warning me-1"></i> <strong>Số tiền xấp xỉ dự kiến</strong> (đã gồm công sửa &amp; phí đến nhà nhận nếu có):
+                                </div>
+                                <div class="fw-bold text-danger fs-5 price-display" id="approxRepairEstimate">Kiểm tra &amp; báo giá trước khi sửa</div>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-primary w-100 py-3 rounded-pill fw-bold shadow-sm">
+                                <i class="bi bi-send-check-fill me-1"></i> XÁC NHẬN ĐẶT LỊCH SỬA CHỮA
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function togglePickupFields() {
+            const isHome = document.querySelector('input[name="ServiceDeliveryType"]:checked')?.value === 'HomePickup';
+            document.getElementById('homePickupBox').style.display = isHome ? 'block' : 'none';
+            calcRepairPickupFee();
+        }
+        function autoEstimateRepairKm() {
+            const addr = document.getElementById('pickupAddressInput')?.value || '';
+            const el = document.getElementById('repairDistanceInput');
+            if (el) { el.value = estimateTechCareDistanceKm(addr); calcRepairPickupFee(); }
+        }
+        function calcRepairPickupFee() {
+            const isHome = document.querySelector('input[name="ServiceDeliveryType"]:checked')?.value === 'HomePickup';
+            const km = parseFloat(document.getElementById('repairDistanceInput')?.value || 0);
+            const fee = isHome ? calculateTechCareShippingFee(km, true) : 0;
+            const disp = document.getElementById('repairPickupFeeDisplay');
+            if (disp) {
+                disp.textContent = fee === 0 ? 'Miễn phí (0 ₫)' : fee.toLocaleString('vi-VN') + ' ₫ (2 chiều)';
+            }
+            updateApproxRepairTotal(fee);
+        }
+        function updateApproxRepairTotal(knownFee) {
+            const sel = document.getElementById('repairServiceSelect');
+            const out = document.getElementById('approxRepairEstimate');
+            if (!sel || !out) return;
+            const opt = sel.options[sel.selectedIndex];
+            const basePrice = parseFloat(opt?.dataset.price || 0);
+            const range = opt?.dataset.range || '';
+            const isHome = document.querySelector('input[name="ServiceDeliveryType"]:checked')?.value === 'HomePickup';
+            const km = parseFloat(document.getElementById('repairDistanceInput')?.value || 0);
+            const fee = typeof knownFee === 'number' ? knownFee : (isHome ? calculateTechCareShippingFee(km, true) : 0);
+
+            if (basePrice <= 0) {
+                out.textContent = fee > 0 ? `Kiểm tra miễn phí + Phí nhận máy ${fee.toLocaleString('vi-VN')} ₫` : 'Kiểm tra & báo giá trước khi sửa';
+                return;
+            }
+            const est = basePrice + fee;
+            out.textContent = `~ ${est.toLocaleString('vi-VN')} ₫ (${range}${fee > 0 ? ' + ship ' + fee.toLocaleString('vi-VN') + '₫' : ''})`;
+        }
+        document.addEventListener('DOMContentLoaded', togglePickupFields);
+    </script>
+}

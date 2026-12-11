@@ -1,0 +1,536 @@
+@{
+    ViewData["Title"] = "Game Săn Xu, Vòng Quay Hàng Ngày & Đổi Mã Giảm Giá";
+    var customer = ViewBag.Customer as QLDT_DT.Models.Customer;
+    int points = ViewBag.Points is int p ? p : 0;
+    string? phone = ViewBag.Phone as string;
+    int spinsRemaining = ViewBag.SpinsRemaining is int sr ? sr : 1;
+    int dailyCoinsEarned = ViewBag.DailyCoinsEarned is int dc ? dc : 0;
+    int maxDailyCoins = ViewBag.MaxDailyGameCoins is int mc ? mc : 150;
+    int dailyPct = maxDailyCoins > 0 ? Math.Min(100, (int)Math.Round(dailyCoinsEarned * 100.0 / maxDailyCoins)) : 0;
+    var gameDiscounts = ViewBag.GameDiscounts as List<QLDT_DT.Models.Discount> ?? new List<QLDT_DT.Models.Discount>();
+    var gameUrl = Url.Action("Index", "Game", null, Context.Request.Scheme) ?? "/Game";
+    var gameQrImg = $"https://api.qrserver.com/v1/create-qr-code/?size=160x160&data={Uri.EscapeDataString(gameUrl)}";
+}
+
+<style>
+    .qr-vip-ticket {
+        background: linear-gradient(145deg, #ffffff 0%, #fef9c3 100%);
+        border: 2px solid #f59e0b;
+        border-radius: 20px;
+        padding: 14px 16px;
+        position: relative;
+        box-shadow: 0 14px 30px rgba(245, 158, 11, 0.25);
+        max-width: 220px;
+        margin: 0 auto;
+    }
+    .qr-vip-frame {
+        background: #ffffff;
+        border-radius: 14px;
+        padding: 10px;
+        border: 2px dashed #fbbf24;
+    }
+
+    /* Fullscreen Arcade Arena */
+    .game-fs-arena {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        z-index: 9999;
+        background: radial-gradient(circle at 20% 20%, #1e1b4b 0%, #0f172a 60%, #020617 100%);
+        color: #f8fafc;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+    .game-fs-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 20px;
+        background: rgba(15, 23, 42, 0.9);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        flex-shrink: 0;
+    }
+    .game-fs-stage {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 12px 16px;
+        overflow: hidden;
+    }
+
+    /* Candy Crush 8x8 Board */
+    .candy-stage-wrapper.is-fullscreen {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+    }
+    .candy-stage-wrapper.is-fullscreen .text-secondary {
+        color: #cbd5e1 !important;
+    }
+    .candy-stage-wrapper.is-fullscreen h5 {
+        color: #ffffff !important;
+    }
+    .candy-board-wrap {
+        position: relative;
+        display: inline-block;
+    }
+    .candy-board {
+        --cell-sz: 44px;
+        display: grid;
+        grid-template-columns: repeat(8, var(--cell-sz));
+        gap: 5px;
+        justify-content: center;
+        background: linear-gradient(145deg, #1e1b4b, #312e81);
+        padding: 10px;
+        border-radius: 18px;
+        border: 3px solid rgba(255, 255, 255, 0.18);
+        box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.4), 0 10px 24px rgba(15, 23, 42, 0.25);
+        touch-action: none;
+    }
+    .candy-stage-wrapper.is-fullscreen .candy-board {
+        --cell-sz: min(8.2vh, 10vw, 68px);
+        gap: 6px;
+        padding: 14px;
+    }
+    .candy-cell {
+        width: var(--cell-sz);
+        height: var(--cell-sz);
+        border-radius: 13px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: calc(var(--cell-sz) * 0.56);
+        cursor: grab;
+        user-select: none;
+        position: relative;
+        transition: transform 0.14s, box-shadow 0.14s;
+    }
+    .candy-cell:hover { transform: scale(1.07); }
+    .candy-cell.selected {
+        outline: 3px solid #fde047;
+        transform: scale(1.1);
+        box-shadow: 0 0 18px #fde047 !important;
+        z-index: 2;
+    }
+    .candy-cell.hint {
+        animation: candyPulse 0.9s infinite alternate;
+    }
+    .candy-cell.special-striped-h::after,
+    .candy-cell.special-striped-v::after {
+        content: "";
+        position: absolute;
+        inset: 4px;
+        border-radius: 9px;
+        pointer-events: none;
+        background: repeating-linear-gradient(0deg, rgba(255,255,255,0.35) 0 4px, transparent 4px 9px);
+    }
+    .candy-cell.special-striped-v::after {
+        background: repeating-linear-gradient(90deg, rgba(255,255,255,0.35) 0 4px, transparent 4px 9px);
+    }
+    .candy-cell.special-wrapped {
+        border: 3px solid #fde047;
+        animation: candyPulse 0.8s infinite alternate;
+    }
+    .candy-cell.special-bomb {
+        border: 2px dashed #fde047;
+    }
+    .candy-badge {
+        position: absolute;
+        bottom: 2px;
+        right: 3px;
+        font-size: 0.62rem;
+        font-weight: 800;
+        color: #fff;
+        background: rgba(15, 23, 42, 0.72);
+        padding: 0 4px;
+        border-radius: 6px;
+        line-height: 1.25;
+    }
+    .candy-callout {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) scale(0.7);
+        padding: 8px 18px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #f59e0b, #ef4444);
+        color: #fff;
+        font-weight: 800;
+        font-size: 1.15rem;
+        box-shadow: 0 10px 25px rgba(239, 68, 68, 0.45);
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.25s, transform 0.25s;
+        z-index: 5;
+        white-space: nowrap;
+    }
+    .candy-callout.show {
+        opacity: 1;
+        transform: translate(-50%, -62%) scale(1.06);
+    }
+    @@keyframes candyPulse {
+        from { transform: scale(1); box-shadow: 0 0 6px #fde047; }
+        to { transform: scale(1.09); box-shadow: 0 0 18px #fde047; }
+    }
+
+    /* Tetris Fullscreen Styling */
+    .tetris-stage-wrapper.is-fullscreen {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+    .tetris-stage-wrapper.is-fullscreen .tetris-side-card {
+        background: rgba(30, 41, 59, 0.92) !important;
+        color: #f8fafc !important;
+        border-color: rgba(255, 255, 255, 0.16) !important;
+    }
+    .tetris-stage-wrapper.is-fullscreen .text-dark {
+        color: #f8fafc !important;
+    }
+    .tetris-stage-wrapper.is-fullscreen .text-secondary {
+        color: #cbd5e1 !important;
+    }
+
+    @@media (max-width: 576px) {
+        .candy-board { --cell-sz: 36px; gap: 4px; padding: 8px; }
+    }
+</style>
+
+<!-- FULLSCREEN ARCADE OVERLAY -->
+<div id="gameFullscreenArena" class="game-fs-arena d-none">
+    <div class="game-fs-topbar">
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <span id="fullscreenGameTitle" class="fs-5 mb-0">🎮 TechCare Arcade</span>
+            <div class="d-flex align-items-center gap-2 bg-white bg-opacity-10 rounded-pill px-3 py-1 small">
+                <span>🪙 <strong class="text-warning tc-total-points-val">@points</strong> Xu</span>
+                <span class="opacity-50">|</span>
+                <span>Hôm nay: <strong class="text-info tc-daily-coins-label">@dailyCoinsEarned / @maxDailyCoins</strong></span>
+                <div class="progress bg-dark" style="width: 64px; height: 7px;">
+                    <div class="progress-bar bg-success" id="fsDailyCoinBar" style="width: @dailyPct%"></div>
+                </div>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <button type="button" class="btn btn-outline-light btn-sm rounded-pill px-3" onclick="enterGameFullscreen('candy')">🍬 Candy Crush</button>
+            <button type="button" class="btn btn-outline-light btn-sm rounded-pill px-3" onclick="enterGameFullscreen('tetris')">🧱 Xếp Gạch</button>
+            <button type="button" class="btn btn-outline-warning btn-sm rounded-pill px-3 tc-sound-btn" onclick="toggleGameSound()"><i class="bi bi-volume-up-fill"></i> Âm thanh</button>
+            <button type="button" class="btn btn-danger btn-sm rounded-pill px-3 fw-bold" onclick="exitGameFullscreen()">
+                <i class="bi bi-fullscreen-exit me-1"></i> Thoát Full Màn (Esc)
+            </button>
+        </div>
+    </div>
+    <div id="fullscreenStageSlot" class="game-fs-stage"></div>
+</div>
+
+<div class="container py-4">
+    <!-- Hero Banner + Thẻ QR Săn Xu Thiết Kế Đẹp -->
+    <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 text-white mb-4" style="background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 55%, #7c3aed 100%);">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-8">
+                <span class="badge bg-warning text-dark px-3 py-2 rounded-pill fw-bold mb-2">
+                    <i class="bi bi-stars me-1"></i> TECHCARE GAME HUB &amp; SĂN XU QR
+                </span>
+                <h2 class="fw-bold mb-2">Vòng Quay 1 Lần/Ngày, Candy Crush &amp; Xếp Gạch Full Màn Hình</h2>
+                <p class="opacity-90 small mb-3">
+                    Quay vòng quay miễn phí mỗi ngày (trúng Xu hoặc Mã giảm giá theo ngày), hoặc mở chế độ <strong>Toàn màn hình</strong> chơi <strong>Candy Crush</strong> (vuốt đổi kẹo, kẹo sọc, kẹo bọc nổ, kẹo cầu vồng) &amp; <strong>Tetris Xếp Gạch</strong> (Ghost piece, Hold khối, Next 3, Hard Drop)!
+                </p>
+
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <button type="button" class="btn btn-warning text-dark btn-sm rounded-pill fw-bold px-3 shadow-sm" onclick="enterGameFullscreen('candy')">
+                        <i class="bi bi-arrows-fullscreen me-1"></i> 🍬 Chơi Candy Crush Full Màn
+                    </button>
+                    <button type="button" class="btn btn-info text-dark btn-sm rounded-pill fw-bold px-3 shadow-sm" onclick="enterGameFullscreen('tetris')">
+                        <i class="bi bi-arrows-fullscreen me-1"></i> 🧱 Chơi Xếp Gạch Full Màn
+                    </button>
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-sm-4">
+                        <div class="bg-white text-dark rounded-4 px-3 py-2 shadow-sm h-100">
+                            <span class="small text-secondary d-block">Xu TechCare hiện có</span>
+                            <span class="fs-4 fw-bold text-danger tc-total-points-val" id="currentPointsDisplay">@points</span> <span class="fw-bold text-warning-emphasis">Xu 🪙</span>
+                        </div>
+                    </div>
+                    <div class="col-sm-4">
+                        <div class="bg-white text-dark rounded-4 px-3 py-2 shadow-sm h-100">
+                            <span class="small text-secondary d-block">Vòng quay hôm nay</span>
+                            <span class="fs-4 fw-bold text-primary" id="spinsRemainingDisplay">@spinsRemaining</span> <span class="small fw-semibold text-secondary">lượt (1 miễn phí/ngày)</span>
+                        </div>
+                    </div>
+                    <div class="col-sm-4">
+                        <div class="bg-white text-dark rounded-4 px-3 py-2 shadow-sm h-100">
+                            <div class="d-flex justify-content-between small text-secondary mb-1">
+                                <span>Giới hạn Xu Game ngày:</span>
+                                <strong class="text-success tc-daily-coins-label" id="dailyCoinLabel">@dailyCoinsEarned / @maxDailyCoins</strong>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-success" id="dailyCoinBar" style="width: @dailyPct%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                @if (customer != null)
+                {
+                    <div class="small">
+                        <i class="bi bi-person-check-fill text-warning me-1"></i> Đang liên kết: <strong>@customer.FullName</strong> (SĐT: @customer.PhoneNumber)
+                    </div>
+                }
+                else
+                {
+                    <form asp-action="Index" method="get" class="d-flex gap-2 align-items-center flex-wrap" style="max-width: 400px;">
+                        <input type="text" name="phone" value="@phone" class="form-control form-control-sm rounded-pill px-3 flex-grow-1" placeholder="Nhập SĐT để lưu Xu..." />
+                        <button type="submit" class="btn btn-warning btn-sm rounded-pill fw-bold text-dark px-3 text-nowrap">Liên kết SĐT</button>
+                    </form>
+                }
+            </div>
+
+            <div class="col-lg-4 text-center">
+                <div class="qr-vip-ticket text-dark">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge bg-danger rounded-pill" style="font-size: 0.68rem;">TECHCARE VIP</span>
+                        <span class="fw-bold text-warning-emphasis small">🪙 SĂN XU QR</span>
+                    </div>
+                    <div class="qr-vip-frame mb-2">
+                        <img src="@gameQrImg" alt="QR Săn Xu TechCare" class="img-fluid rounded-2" style="width: 126px; height: 126px;" />
+                    </div>
+                    <div class="fw-bold small text-dark">Quét Mã Chơi &amp; Nhận Quà</div>
+                    <div class="text-secondary" style="font-size: 0.7rem;">Tối đa +@maxDailyCoins Xu trò chơi mỗi ngày</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Khu vực 3 Trò Chơi Tích Hợp -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                <ul class="nav nav-pills nav-fill bg-light p-1 rounded-pill mb-4 small fw-bold" role="tablist">
+                    <li class="nav-item">
+                        <button class="nav-link active rounded-pill py-2 text-nowrap" data-bs-toggle="pill" data-bs-target="#game-wheel" type="button">
+                            🎡 Vòng Quay (1/ngày)
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link rounded-pill py-2 text-nowrap" data-bs-toggle="pill" data-bs-target="#game-candy" type="button">
+                            🍬 Candy TechMatch
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link rounded-pill py-2 text-nowrap" data-bs-toggle="pill" data-bs-target="#game-tetris" type="button">
+                            🧱 Xếp Gạch TechBlocks
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content">
+                    <!-- 1. VÒNG QUAY MAY MẮN -->
+                    <div class="tab-pane fade show active text-center" id="game-wheel">
+                        <h5 class="fw-bold text-dark mb-1">Vòng Quay May Mắn Hàng Ngày</h5>
+                        <p class="text-secondary small mb-3">Mỗi ngày quay miễn phí <strong>1 lần</strong> — trúng Xu, Mã giảm giá theo ngày hoặc <em>Chúc bạn may mắn lần sau</em>!</p>
+
+                        <div class="position-relative mx-auto mb-3" style="width: 310px; height: 310px;">
+                            <div style="position: absolute; top: -12px; left: 50%; transform: translateX(-50%); z-index: 5; font-size: 2rem; color: #ef4444; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.3));">
+                                <i class="bi bi-caret-down-fill"></i>
+                            </div>
+                            <canvas id="wheelCanvas" width="310" height="310" class="rounded-circle shadow" style="transition: transform 3.4s cubic-bezier(0.17, 0.67, 0.12, 0.99);"></canvas>
+                        </div>
+
+                        <div id="spinResultBanner" class="alert rounded-3 py-2 small fw-bold d-none mb-3"></div>
+
+                        <div class="d-flex justify-content-center gap-2 flex-wrap">
+                            <button type="button" id="spinBtn" class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm" @(spinsRemaining <= 0 ? "disabled" : "") onclick="spinTechCareWheel()">
+                                <i class="bi bi-play-circle-fill me-1"></i> @(spinsRemaining > 0 ? "QUAY NGAY (MIỄN PHÍ)" : "ĐÃ HẾT LƯỢT HÔM NAY")
+                            </button>
+                            <form asp-action="BuyExtraSpin" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="phone" value="@phone" />
+                                <button type="submit" class="btn btn-outline-warning text-dark rounded-pill px-3 py-2 fw-bold">
+                                    🪙 Đổi 30 Xu lấy +1 lượt quay
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- 2. CANDY CRUSH CHUẨN CƠ CHẾ (8x8 + KẸO ĐẶC BIỆT + VUỐT ĐỔI CHỖ) -->
+                    <div class="tab-pane fade text-center" id="game-candy">
+                        <div id="candyStageWrapper" class="candy-stage-wrapper">
+                            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2 w-100" style="max-width: 680px;">
+                                <div class="text-start">
+                                    <h5 class="fw-bold text-dark mb-0">🍬 Candy TechMatch <span class="badge bg-danger-subtle text-danger small">Level <span id="candyLevel">1</span></span></h5>
+                                    <small class="text-secondary">Kéo/vuốt hoặc bấm 2 viên liền kề! Ghép 4 = Kẹo Sọc ↔↕ • L/T = Kẹo Bom 💥 • Ghép 5 = Cầu Vồng 🌈</small>
+                                </div>
+                                <div class="d-flex gap-2 align-items-center flex-wrap">
+                                    <span class="badge bg-primary fs-6">Điểm: <span id="candyScore">0</span> / <span id="candyTarget">1200</span></span>
+                                    <span class="badge bg-warning text-dark fs-6">Lượt: <span id="candyMoves">20</span></span>
+                                    <button type="button" class="btn btn-dark btn-sm rounded-pill fw-bold" onclick="enterGameFullscreen('candy')">
+                                        <i class="bi bi-arrows-fullscreen me-1"></i> Toàn màn hình
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill fw-semibold" onclick="initCandyGame(1, false)">Chơi lại</button>
+                                </div>
+                            </div>
+
+                            <div class="progress mb-2 w-100" style="max-width: 680px; height: 8px;">
+                                <div id="candyTargetBar" class="progress-bar bg-warning" style="width: 0%"></div>
+                            </div>
+
+                            <div class="candy-board-wrap mx-auto mb-2">
+                                <div id="candyCallout" class="candy-callout">Sweet!</div>
+                                <div id="candyBoard" class="candy-board"></div>
+                            </div>
+                            <div id="candyToast" class="small fw-bold text-success" style="min-height: 22px;"></div>
+                        </div>
+                    </div>
+
+                    <!-- 3. XẾP GẠCH CHUẨN TETRIS (10x20, 7-BAG, GHOST PIECE, HOLD, NEXT 3, WALL KICK) -->
+                    <div class="tab-pane fade text-center" id="game-tetris">
+                        <div id="tetrisStageWrapper" class="tetris-stage-wrapper">
+                            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2 w-100" style="max-width: 680px;">
+                                <div class="text-start">
+                                    <h5 class="fw-bold text-dark mb-0">🧱 Xếp Gạch TechBlocks <span class="badge bg-info-subtle text-info-emphasis small">Level <span id="tetrisLevel">1</span></span></h5>
+                                    <small class="text-secondary">← → Di chuyển • ↑/W Xoay • Z Xoay ngược • C Giữ (Hold) • Space Thả thẳng (Hard Drop)!</small>
+                                </div>
+                                <div class="d-flex gap-2 align-items-center flex-wrap">
+                                    <span class="badge bg-dark fs-6">Điểm: <span id="tetrisScore">0</span></span>
+                                    <span class="badge bg-success fs-6">Hàng: <span id="tetrisLines">0</span></span>
+                                    <button type="button" class="btn btn-primary btn-sm rounded-pill fw-bold" onclick="enterGameFullscreen('tetris')">
+                                        <i class="bi bi-arrows-fullscreen me-1"></i> Toàn màn hình
+                                    </button>
+                                    <button type="button" class="btn btn-success btn-sm rounded-pill fw-bold px-3" onclick="startTetris()">Bắt đầu</button>
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-center align-items-start gap-3 flex-wrap mt-1">
+                                <!-- HOLD + Controls bên trái -->
+                                <div class="d-flex flex-column gap-2" style="width: 112px;">
+                                    <div class="p-2 bg-light rounded-3 border text-center tetris-side-card">
+                                        <div class="small fw-bold mb-1">HOLD (C)</div>
+                                        <canvas id="tetrisHoldCanvas" width="84" height="68" class="mx-auto d-block"></canvas>
+                                    </div>
+                                    <button type="button" class="btn btn-outline-warning btn-sm fw-bold rounded-pill" onclick="tetrisHold()">📥 Hold (C)</button>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm fw-bold rounded-pill" onclick="toggleTetrisPause()">⏸ Tạm dừng (P)</button>
+                                </div>
+
+                                <!-- Bảng chính 10x20 -->
+                                <canvas id="tetrisCanvas" width="220" height="440" class="rounded-3 shadow border border-2 border-dark" style="background: #0b1120;"></canvas>
+
+                                <!-- NEXT 3 + D-Pad bên phải -->
+                                <div class="d-flex flex-column gap-2 text-start" style="width: 156px;">
+                                    <div class="p-2 bg-light rounded-3 border text-center tetris-side-card">
+                                        <div class="small fw-bold mb-1">TIẾP THEO (NEXT)</div>
+                                        <canvas id="tetrisNextCanvas" width="84" height="175" class="mx-auto d-block"></canvas>
+                                    </div>
+                                    <div class="p-2 bg-light rounded-3 border small tetris-side-card">
+                                        <div class="d-grid gap-1">
+                                            <button type="button" class="btn btn-outline-primary btn-sm fw-bold" onclick="tetrisRotate(1)">⟳ Xoay (↑)</button>
+                                            <div class="d-flex gap-1">
+                                                <button type="button" class="btn btn-outline-secondary btn-sm flex-fill fw-bold" onclick="tetrisMove(-1)">◀</button>
+                                                <button type="button" class="btn btn-outline-secondary btn-sm flex-fill fw-bold" onclick="tetrisSoftDrop()">▼</button>
+                                                <button type="button" class="btn btn-outline-secondary btn-sm flex-fill fw-bold" onclick="tetrisMove(1)">▶</button>
+                                            </div>
+                                            <button type="button" class="btn btn-danger btn-sm fw-bold" onclick="tetrisHardDrop()">⤓ Rơi thẳng (Space)</button>
+                                        </div>
+                                    </div>
+                                    <div id="tetrisToast" class="small fw-bold text-success" style="min-height: 22px;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cột phải: Đổi Xu Lấy Mã Giảm Giá Theo Ngày -->
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                <h5 class="fw-bold text-dark mb-1"><i class="bi bi-ticket-perforated-fill text-warning me-2"></i> Đổi Xu Lấy Mã Giảm Giá</h5>
+                <p class="text-secondary small mb-3">Mã đổi được lưu vào hệ thống và áp dụng ngay ở Giỏ hàng.</p>
+
+                <div class="d-flex flex-column gap-2 mb-4">
+                    <div class="border rounded-4 p-3 bg-light d-flex justify-content-between align-items-center gap-2">
+                        <div>
+                            <div class="fw-bold text-dark">Voucher Giảm 50.000 ₫</div>
+                            <div class="small text-secondary">Đơn từ 500.000 ₫ | Cần <strong class="text-danger">50 Xu</strong></div>
+                        </div>
+                        <form asp-action="RedeemVoucher" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="tier" value="1" />
+                            <input type="hidden" name="phone" value="@phone" />
+                            <button type="submit" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-bold">Đổi 50 Xu</button>
+                        </form>
+                    </div>
+
+                    <div class="border rounded-4 p-3 bg-light d-flex justify-content-between align-items-center gap-2">
+                        <div>
+                            <div class="fw-bold text-dark">Voucher Giảm 150.000 ₫</div>
+                            <div class="small text-secondary">Đơn từ 1.500.000 ₫ | Cần <strong class="text-danger">100 Xu</strong></div>
+                        </div>
+                        <form asp-action="RedeemVoucher" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="tier" value="2" />
+                            <input type="hidden" name="phone" value="@phone" />
+                            <button type="submit" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-bold">Đổi 100 Xu</button>
+                        </form>
+                    </div>
+
+                    <div class="border border-warning rounded-4 p-3 bg-warning-subtle d-flex justify-content-between align-items-center gap-2">
+                        <div>
+                            <div class="fw-bold text-dark">Voucher VIP Giảm 15% (Tối đa 500K)</div>
+                            <div class="small text-secondary">Đơn từ 2.000.000 ₫ | Cần <strong class="text-danger">200 Xu</strong></div>
+                        </div>
+                        <form asp-action="RedeemVoucher" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="tier" value="3" />
+                            <input type="hidden" name="phone" value="@phone" />
+                            <button type="submit" class="btn btn-warning text-dark btn-sm rounded-pill px-3 fw-bold">Đổi 200 Xu</button>
+                        </form>
+                    </div>
+                </div>
+
+                @if (gameDiscounts.Any())
+                {
+                    <div class="border-top pt-3">
+                        <div class="small fw-bold text-dark mb-2">Mã Giảm Giá Game &amp; Vòng Quay Theo Ngày:</div>
+                        <div class="d-flex flex-column gap-2" id="voucherListContainer">
+                            @foreach (var d in gameDiscounts)
+                            {
+                                <div class="d-flex justify-content-between align-items-center bg-light border rounded-3 px-3 py-2 small gap-2">
+                                    <div class="min-w-0">
+                                        <code class="fw-bold text-primary fs-6">@d.Code</code>
+                                        <div class="text-secondary text-truncate" style="font-size: 0.72rem;">@d.Description</div>
+                                    </div>
+                                    <form asp-controller="Cart" asp-action="ApplyVoucher" method="post">
+                                        <input type="hidden" name="code" value="@d.Code" />
+                                        <button type="submit" class="btn btn-success btn-sm rounded-pill px-3 fw-semibold">Dùng ngay</button>
+                                    </form>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        window.TECHCARE_GAME_CONFIG = {
+            playerPhone: '@Html.Raw(phone ?? "")',
+            spinUrl: '@Url.Action("Spin", "Game")',
+            earnCoinsUrl: '@Url.Action("EarnGameCoins", "Game")'
+        };
+    </script>
+    <script src="~/js/gamehub.js" asp-append-version="true"></script>
+}

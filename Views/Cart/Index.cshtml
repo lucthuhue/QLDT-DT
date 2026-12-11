@@ -1,0 +1,305 @@
+@model QLDT_DT.ViewModels.CartViewModel
+@{
+    ViewData["Title"] = "Giỏ hàng công nghệ của bạn";
+    var activeDiscounts = ViewBag.ActiveDiscounts as List<QLDT_DT.Models.Discount> ?? new List<QLDT_DT.Models.Discount>();
+}
+
+<div class="container py-4">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <h4 class="fw-bold text-dark mb-0">
+            <i class="bi bi-bag-check text-primary me-2"></i> Giỏ Hàng (@Model.Items.Sum(x => x.Quantity) sản phẩm)
+        </h4>
+        <a asp-controller="Home" asp-action="Products" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+            <i class="bi bi-arrow-left me-1"></i> Tiếp tục mua hàng
+        </a>
+    </div>
+
+    @if (!Model.Items.Any())
+    {
+        <div class="card border-0 shadow-sm rounded-4 p-5 text-center bg-white">
+            <div class="text-secondary opacity-50 mb-3">
+                <i class="bi bi-cart-x" style="font-size: 4rem;"></i>
+            </div>
+            <h5 class="fw-bold text-dark mb-2">Giỏ hàng của bạn đang trống!</h5>
+            <p class="text-secondary small mb-4">Khám phá hàng loạt smartphone đời mới, laptop đỉnh cao và phụ kiện chính hãng tại TechCare ngay.</p>
+            <div>
+                <a asp-controller="Home" asp-action="Products" class="btn btn-primary rounded-pill px-4 py-2 fw-semibold">
+                    Xem sản phẩm nổi bật
+                </a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            <!-- Items list -->
+            <div class="col-lg-8">
+                <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-3">
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead class="text-secondary small border-bottom">
+                                <tr>
+                                    <th style="min-width: 280px;">Sản phẩm</th>
+                                    <th class="text-center" style="width: 120px;">Đơn giá</th>
+                                    <th class="text-center" style="width: 140px;">Số lượng</th>
+                                    <th class="text-end" style="width: 130px;">Tạm tính</th>
+                                    <th style="width: 40px;"></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.Items)
+                                {
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-3">
+                                                <img src="@item.ProductImage" alt="@item.ProductName" class="rounded-3 border p-1" style="width: 64px; height: 64px; object-fit: contain;" onerror="this.onerror=null;this.src='/images/products/placeholder-phone.svg';" />
+                                                <div>
+                                                    <a asp-controller="Home" asp-action="Detail" asp-route-id="@item.ProductId" class="fw-bold text-dark text-decoration-none d-block">
+                                                        @item.ProductName
+                                                    </a>
+                                                    <div class="small text-secondary">
+                                                        Màu: <span class="badge bg-light text-dark border">@item.Color</span> | BH: @item.WarrantyMonths tháng
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="text-center fw-semibold price-display">
+                                            <div>@item.Price.ToString("N0") <span class="currency-vnd">₫</span></div>
+                                            @if (item.OriginalPrice > item.Price)
+                                            {
+                                                <div class="small text-secondary text-decoration-line-through" style="font-size: 0.72rem;">@item.OriginalPrice.ToString("N0") ₫</div>
+                                            }
+                                        </td>
+                                        <td class="text-center">
+                                            <form asp-action="UpdateQuantity" method="post" class="d-flex align-items-center justify-content-center gap-1">
+                                                <input type="hidden" name="productId" value="@item.ProductId" />
+                                                <button type="submit" name="quantity" value="@(item.Quantity - 1)" class="btn btn-outline-secondary btn-sm px-2 py-0 rounded-2" @(item.Quantity <= 1 ? "disabled" : "")>-</button>
+                                                <input type="number" name="quantity" value="@item.Quantity" class="form-control form-control-sm text-center px-1" style="width: 50px;" min="1" max="99" onchange="this.form.submit()" />
+                                                <button type="submit" name="quantity" value="@(item.Quantity + 1)" class="btn btn-outline-secondary btn-sm px-2 py-0 rounded-2">+</button>
+                                            </form>
+                                        </td>
+                                        <td class="text-end fw-bold text-primary price-display">
+                                            @item.TotalPrice.ToString("N0") <span class="currency-vnd">₫</span>
+                                        </td>
+                                        <td class="text-end">
+                                            <form asp-action="RemoveFromCart" method="post">
+                                                <input type="hidden" name="productId" value="@item.ProductId" />
+                                                <button type="submit" class="btn btn-link text-danger p-0" title="Xóa khỏi giỏ"><i class="bi bi-trash fs-5"></i></button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center pt-3 border-top mt-3">
+                        <form asp-action="ClearCart" method="post">
+                            <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill" onclick="return confirm('Bạn có chắc chắn muốn xóa toàn bộ giỏ hàng?')">
+                                <i class="bi bi-trash me-1"></i> Xóa toàn bộ giỏ hàng
+                            </button>
+                        </form>
+                        <a asp-controller="Home" asp-action="Products" class="btn btn-link text-decoration-none text-primary small">
+                            <i class="bi bi-plus-circle me-1"></i> Mua thêm thiết bị khác
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Active TechCare Vouchers -->
+                @if (activeDiscounts.Any())
+                {
+                    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+                        <h6 class="fw-bold text-dark mb-3"><i class="bi bi-tag-fill text-warning me-2"></i> Mã Giảm Giá TechCare Đang Áp Dụng:</h6>
+                        <div class="row g-2">
+                            @foreach (var d in activeDiscounts)
+                            {
+                                <div class="col-md-6">
+                                    <div class="border rounded-3 p-2 bg-light d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <div class="fw-bold text-primary">@d.Code</div>
+                                            <div class="small text-secondary" style="font-size: 0.75rem;">@d.Description</div>
+                                            <div class="small text-muted" style="font-size: 0.7rem;">Đơn tối thiểu: @d.MinOrderAmount.ToString("N0") ₫</div>
+                                        </div>
+                                        <form asp-action="ApplyVoucher" method="post" class="ms-2">
+                                            <input type="hidden" name="code" value="@d.Code" />
+                                            <button type="submit" class="btn btn-outline-primary btn-sm rounded-pill text-nowrap">Áp dụng</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <!-- Summary & Voucher -->
+            <div class="col-lg-4">
+                <!-- Ưu đãi Nhân viên TechCare tại giỏ hàng -->
+                @if (User.IsInRole("Admin") || User.IsInRole("Staff"))
+                {
+                    <div class="card border-primary shadow-sm rounded-4 p-4 bg-white mb-3">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <h6 class="fw-bold text-primary mb-0"><i class="bi bi-person-badge-fill me-1"></i> Giảm Giá Nhân Viên Tại Giỏ Hàng</h6>
+                            <span class="badge bg-primary">Staff</span>
+                        </div>
+                        <p class="small text-secondary mb-2">
+                            Nhân viên <strong>@User.Identity?.Name</strong> có thể áp dụng mức giảm giá nội bộ hoặc hỗ trợ khách ngay tại giỏ hàng:
+                        </p>
+                        <div class="d-flex gap-1 flex-wrap mb-2">
+                            @foreach (var pct in new[] { 5, 10, 15, 20 })
+                            {
+                                <form asp-action="ApplyStaffDiscount" method="post" class="d-inline">
+                                    <input type="hidden" name="staffDiscountPercent" value="@pct" />
+                                    <button type="submit" class="btn btn-sm @(Model.ApplyStaffDiscount && Model.StaffDiscountPercent == pct ? "btn-primary" : "btn-outline-primary") rounded-pill fw-bold">
+                                        -@pct%
+                                    </button>
+                                </form>
+                            }
+                        </div>
+                        <form asp-action="ApplyStaffDiscount" method="post" class="input-group input-group-sm mb-2">
+                            <input type="number" name="staffCustomAmount" min="0" step="10000" class="form-control" placeholder="Hoặc nhập số tiền giảm (₫)..." />
+                            <button type="submit" class="btn btn-primary fw-semibold">Áp dụng</button>
+                        </form>
+                        @if (Model.ApplyStaffDiscount && Model.StaffDiscountAmount > 0)
+                        {
+                            <div class="d-flex justify-content-between align-items-center small text-success fw-bold">
+                                <span>Đang giảm NV: -@Model.StaffDiscountAmount.ToString("N0") ₫</span>
+                                <form asp-action="ApplyStaffDiscount" method="post">
+                                    <input type="hidden" name="remove" value="true" />
+                                    <button type="submit" class="btn btn-link btn-sm text-danger p-0 text-decoration-none">Hủy</button>
+                                </form>
+                            </div>
+                        }
+                    </div>
+                }
+
+                <!-- Thẻ Sinh Viên & Ưu đãi theo ngày -->
+                <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-3">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <span class="badge bg-warning text-dark px-2 py-1 rounded-pill fw-bold">🎓 SINH VIÊN</span>
+                        <h6 class="fw-bold text-dark mb-0">Đặc Quyền Thẻ Sinh Viên</h6>
+                    </div>
+                    <p class="small text-secondary mb-3">
+                        Sinh viên có thẻ sinh viên được <strong>giảm ngay 30%</strong> trên toàn bộ đơn hàng và được <strong>cộng dồn cùng ưu đãi giảm giá theo ngày</strong>!
+                    </p>
+
+                    @if (Model.IsStudent)
+                    {
+                        <div class="alert alert-success p-3 rounded-3 small mb-3 border-0 bg-success-subtle">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="fw-bold text-success"><i class="bi bi-person-badge-fill me-1"></i> Thẻ SV: @Model.StudentIdCard</span>
+                                <span class="badge bg-success">Đã giảm 30%</span>
+                            </div>
+                            <div class="text-secondary small">Ưu đãi 30% đã được áp dụng vào đơn hàng của bạn.</div>
+                            <form asp-action="ApplyStudentCard" method="post" class="mt-2 text-end">
+                                <input type="hidden" name="studentIdCard" value="" />
+                                <button type="submit" class="btn btn-link text-danger p-0 small text-decoration-none">Bỏ áp dụng</button>
+                            </form>
+                        </div>
+                    }
+                    else
+                    {
+                        <form asp-action="ApplyStudentCard" method="post" class="mb-3">
+                            <label class="form-label small fw-semibold text-secondary">Tự nhập mã số thẻ sinh viên của bạn:</label>
+                            <div class="input-group">
+                                <input type="text" name="studentIdCard" class="form-control text-uppercase" placeholder="Nhập MSSV / Mã thẻ SV..." minlength="4" required />
+                                <button type="submit" class="btn btn-warning fw-bold px-3">Xác thực (-30%)</button>
+                            </div>
+                        </form>
+                    }
+
+                    <div class="p-2 bg-light rounded-3 small border d-flex align-items-center justify-content-between">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-calendar-check-fill text-primary fs-5"></i>
+                            <div>
+                                <strong class="d-block text-dark">Ưu Đãi Theo Ngày</strong>
+                                <span class="text-secondary" style="font-size: 0.75rem;">Giảm 10% áp dụng cho mọi khách hàng hôm nay</span>
+                            </div>
+                        </div>
+                        <span class="badge bg-primary-subtle text-primary fw-bold">Tự động áp dụng</span>
+                    </div>
+                </div>
+
+                <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-3">
+                    <h5 class="fw-bold text-dark mb-3">Tóm Tắt Đơn Hàng</h5>
+
+                    <!-- Form nhập voucher -->
+                    <form asp-action="ApplyVoucher" method="post" class="mb-3">
+                        <label class="form-label small fw-semibold text-secondary">Mã Voucher bổ sung (nếu có)</label>
+                        <div class="input-group">
+                            <input type="text" name="code" class="form-control text-uppercase" placeholder="VD: TECHCARE500" value="@Model.DiscountCode" />
+                            <button type="submit" class="btn btn-primary fw-semibold px-3">Áp dụng</button>
+                        </div>
+                    </form>
+
+                    @if (!string.IsNullOrEmpty(Model.DiscountCode) && Model.DiscountCode != "SINHVIEN30")
+                    {
+                        <div class="alert alert-success p-2 rounded-3 small d-flex justify-content-between align-items-center mb-3">
+                            <span><i class="bi bi-check-circle me-1"></i> Mã: <strong>@Model.DiscountCode</strong> (-@Model.DiscountAmount.ToString("N0") ₫)</span>
+                            <form asp-action="RemoveVoucher" method="post">
+                                <button type="submit" class="btn btn-link text-danger p-0 small text-decoration-none">Hủy bỏ</button>
+                            </form>
+                        </div>
+                    }
+
+                    <div class="d-flex flex-column gap-2 border-top pt-3">
+                        <div class="d-flex justify-content-between text-secondary">
+                            <span>Tạm tính:</span>
+                            <span class="price-display fw-semibold text-dark">@Model.SubTotal.ToString("N0") <span class="currency-vnd">₫</span></span>
+                        </div>
+                        @if (Model.IsStudent && Model.StudentDiscountAmount > 0)
+                        {
+                            <div class="d-flex justify-content-between text-warning-emphasis fw-semibold">
+                                <span><i class="bi bi-mortarboard-fill me-1"></i> Ưu đãi Thẻ Sinh Viên (30%):</span>
+                                <span class="price-display fw-bold text-danger">-@Model.StudentDiscountAmount.ToString("N0") <span class="currency-vnd">₫</span></span>
+                            </div>
+                        }
+                        @if (Model.DailyDiscountAmount > 0)
+                        {
+                            <div class="d-flex justify-content-between text-primary fw-semibold">
+                                <span><i class="bi bi-calendar-event me-1"></i> Ưu đãi giảm giá theo ngày (10%):</span>
+                                <span class="price-display fw-bold text-primary">-@Model.DailyDiscountAmount.ToString("N0") <span class="currency-vnd">₫</span></span>
+                            </div>
+                        }
+                        @if (Model.ApplyStaffDiscount && Model.StaffDiscountAmount > 0)
+                        {
+                            <div class="d-flex justify-content-between text-info-emphasis fw-semibold">
+                                <span><i class="bi bi-person-badge me-1"></i> Giảm giá nhân viên:</span>
+                                <span class="price-display fw-bold text-info-emphasis">-@Model.StaffDiscountAmount.ToString("N0") <span class="currency-vnd">₫</span></span>
+                            </div>
+                        }
+                        @if (Model.DiscountAmount > 0)
+                        {
+                            <div class="d-flex justify-content-between text-success">
+                                <span>Giảm giá voucher:</span>
+                                <span class="price-display fw-bold">-@Model.DiscountAmount.ToString("N0") <span class="currency-vnd">₫</span></span>
+                            </div>
+                        }
+                        <div class="d-flex justify-content-between text-secondary small">
+                            <span>Thuế VAT (10% sau trừ Voucher):</span>
+                            <span class="price-display fw-semibold">@Model.VatAmount.ToString("N0") <span class="currency-vnd">₫</span></span>
+                        </div>
+                        <div class="d-flex justify-content-between text-secondary">
+                            <span>Phí giao hàng:</span>
+                            <span class="text-primary fw-semibold small">Tính theo km ở bước đặt hàng</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-baseline border-top pt-3 mt-2">
+                            <span class="fs-6 fw-bold text-dark">Tổng thanh toán:</span>
+                            <span class="fs-4 fw-bold text-danger price-display">
+                                @Model.Total.ToString("N0") <span class="currency-vnd">₫</span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <a asp-action="Checkout" class="btn btn-primary w-100 py-3 rounded-pill fw-bold mt-4 shadow-sm fs-6">
+                        <i class="bi bi-shield-check me-2"></i> Tiến Hành Đặt Hàng
+                    </a>
+
+                    <div class="mt-3 text-center small text-secondary">
+                        <i class="bi bi-truck me-1 text-primary"></i> Giao siêu tốc 2h trong thành phố Thái Nguyên
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

@@ -1,0 +1,71 @@
+@model QLDT_DT.Models.Product
+@{
+    ViewData["Title"] = "Xác nhận xóa sản phẩm";
+    Layout = "_AdminLayout";
+}
+
+<div class="container-fluid py-3">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+                <div class="d-flex align-items-center gap-3 mb-3 pb-3 border-bottom text-danger">
+                    <i class="bi bi-exclamation-triangle-fill fs-1"></i>
+                    <div>
+                        <h4 class="fw-bold mb-0">Xác Nhận Xóa Sản Phẩm</h4>
+                        <p class="text-secondary small mb-0">Xác nhận trước khi xóa sản phẩm khỏi hệ thống TechCare</p>
+                    </div>
+                </div>
+
+                <div class="alert alert-warning rounded-3 mb-4">
+                    <i class="bi bi-info-circle me-1"></i>
+                    <strong>Lưu ý:</strong> Bạn có chắc chắn muốn xóa hoặc ngừng kinh doanh sản phẩm này khỏi hệ thống TechCare?
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4 text-center">
+                        <img src="@Model.ImageUrl" alt="@Model.Name" class="img-fluid rounded-3 border p-2" style="max-height: 180px; object-fit: contain;" onerror="this.onerror=null;this.src='/images/products/placeholder-phone.svg';" />
+                    </div>
+                    <div class="col-md-8">
+                        <table class="table table-sm table-borderless">
+                            <tr>
+                                <th class="text-secondary" style="width: 140px;">Mã sản phẩm (ID):</th>
+                                <td class="fw-bold">@Model.Id</td>
+                            </tr>
+                            <tr>
+                                <th class="text-secondary">Tên thiết bị:</th>
+                                <td class="fw-bold text-primary">@Model.Name</td>
+                            </tr>
+                            <tr>
+                                <th class="text-secondary">Mã SKU:</th>
+                                <td><code>@Model.SKU</code></td>
+                            </tr>
+                            <tr>
+                                <th class="text-secondary">Danh mục / Hãng:</th>
+                                <td>@Model.Category?.Name / @Model.Brand?.Name</td>
+                            </tr>
+                            <tr>
+                                <th class="text-secondary">Giá bán:</th>
+                                <td class="fw-bold text-danger">@Model.SalePrice.ToString("N0") ₫</td>
+                            </tr>
+                            <tr>
+                                <th class="text-secondary">Số lượng tồn kho:</th>
+                                <td><span class="badge bg-secondary">@Model.StockQuantity máy</span></td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <form asp-action="Delete" method="post" class="d-flex gap-2 justify-content-end pt-3 border-top">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="Id" />
+                    <a asp-action="Index" class="btn btn-secondary rounded-pill px-4">
+                        <i class="bi bi-arrow-left me-1"></i> Hủy
+                    </a>
+                    <button type="submit" class="btn btn-danger rounded-pill px-4 fw-semibold">
+                        <i class="bi bi-trash3-fill me-1"></i> Xác Nhận Xóa
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,82 @@
+@model QLDT_DT.Models.Discount
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Chỉnh Sửa Mã Giảm Giá: " + Model.Code;
+}
+
+<div class="card border-0 shadow-sm rounded-4 p-4 bg-white" style="max-width: 700px; margin: auto;">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom">
+        <h5 class="fw-bold text-dark mb-0"><i class="bi bi-pencil-square text-primary me-2"></i> Chỉnh Sửa Mã: @Model.Code</h5>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Quay lại danh sách</a>
+    </div>
+
+    <form asp-action="Edit" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="UsedCount" />
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Mã Voucher (Code) <span class="text-danger">*</span></label>
+                <input asp-for="Code" class="form-control text-uppercase" required />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Hình thức giảm giá</label>
+                <select asp-for="DiscountType" class="form-select">
+                    <option value="FixedAmount" selected="@(Model.DiscountType == "FixedAmount")">Số tiền cố định (VNĐ)</option>
+                    <option value="Percentage" selected="@(Model.DiscountType == "Percentage")">Phần trăm (%)</option>
+                </select>
+            </div>
+
+            <div class="col-12">
+                <label class="form-label small fw-semibold text-secondary">Mô tả chương trình <span class="text-danger">*</span></label>
+                <input asp-for="Description" class="form-control" required />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Giá trị mức giảm <span class="text-danger">*</span></label>
+                <input asp-for="DiscountValue" type="number" class="form-control" required />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Đơn hàng tối thiểu (VNĐ)</label>
+                <input asp-for="MinOrderAmount" type="number" class="form-control" />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Mức giảm tối đa</label>
+                <input asp-for="MaxDiscountAmount" type="number" class="form-control" />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Giới hạn số lượt dùng</label>
+                <input asp-for="UsageLimit" type="number" class="form-control" required />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Ngày bắt đầu</label>
+                <input asp-for="StartDate" type="datetime-local" class="form-control" />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Ngày kết thúc</label>
+                <input asp-for="EndDate" type="datetime-local" class="form-control" />
+            </div>
+
+            <div class="col-12">
+                <div class="form-check mt-2">
+                    <input asp-for="IsActive" class="form-check-input" type="checkbox" id="isActive" />
+                    <label class="form-check-label small fw-semibold" for="isActive">Kích hoạt mã</label>
+                </div>
+            </div>
+
+            <div class="col-12 mt-4 text-end">
+                <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4 me-2">Hủy</a>
+                <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">
+                    <i class="bi bi-save me-1"></i> Lưu Cập Nhật
+                </button>
+            </div>
+        </div>
+    </form>
+</div>

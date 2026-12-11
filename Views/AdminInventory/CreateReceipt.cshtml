@@ -1,0 +1,128 @@
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Tạo Phiếu Nhập Kho Thiết Bị & Linh Kiện";
+    var suppliers = ViewBag.Suppliers as List<QLDT_DT.Models.Supplier> ?? new List<QLDT_DT.Models.Supplier>();
+    var products = ViewBag.Products as List<QLDT_DT.Models.Product> ?? new List<QLDT_DT.Models.Product>();
+}
+
+<div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom flex-wrap gap-2">
+        <div>
+            <h5 class="fw-bold text-dark mb-1"><i class="bi bi-box-arrow-in-down text-primary me-2"></i> Lập Phiếu Nhập Kho Hàng Hóa Mới</h5>
+            <p class="text-secondary small mb-0">Cập nhật số lượng tồn kho và giá vốn nhập hàng chính thức</p>
+        </div>
+        <a asp-action="Receipts" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Quay lại danh sách</a>
+    </div>
+
+    <form asp-action="CreateReceipt" method="post" id="receiptForm">
+        @Html.AntiForgeryToken()
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Chọn Nhà cung cấp phân phối <span class="text-danger">*</span></label>
+                <select name="supplierId" class="form-select" required>
+                    @foreach (var s in suppliers)
+                    {
+                        <option value="@s.Id">@s.Name (@s.ContactPerson - @s.PhoneNumber)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Ghi chú phiếu nhập kho</label>
+                <input type="text" name="notes" class="form-control" placeholder="Số hóa đơn VAT nhà cung cấp, lô hàng đợt 1..." />
+            </div>
+        </div>
+
+        <h6 class="fw-bold text-primary mb-3"><i class="bi bi-cart-plus me-1"></i> Danh Sách Thiết Bị Cần Nhập Kho</h6>
+        
+        <div class="table-responsive mb-3">
+            <table class="table table-bordered align-middle small" id="itemsTable">
+                <thead class="table-light">
+                    <tr>
+                        <th style="min-width: 300px;">Sản phẩm</th>
+                        <th style="width: 130px;">Số lượng nhập</th>
+                        <th style="width: 180px;">Đơn giá vốn (VNĐ)</th>
+                        <th style="width: 180px;" class="text-end">Thành tiền</th>
+                        <th style="width: 50px;"></th>
+                    </tr>
+                </thead>
+                <tbody id="itemsBody">
+                    <tr>
+                        <td>
+                            <select name="productIds" class="form-select form-select-sm" required>
+                                @foreach (var p in products)
+                                {
+                                    <option value="@p.Id" data-cost="@p.CostPrice">@p.Name (Tồn: @p.StockQuantity | Giá vốn cũ: @p.CostPrice.ToString("N0") ₫)</option>
+                                }
+                            </select>
+                        </td>
+                        <td>
+                            <input type="number" name="quantities" value="5" min="1" class="form-control form-control-sm text-center qty-input" required oninput="calcTotals()" />
+                        </td>
+                        <td>
+                            <input type="number" name="unitCosts" value="@(products.FirstOrDefault()?.CostPrice ?? 0)" min="0" class="form-control form-control-sm text-end cost-input" required oninput="calcTotals()" />
+                        </td>
+                        <td class="text-end fw-bold text-primary subtotal-cell">
+                            0 ₫
+                        </td>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-link text-danger p-0" onclick="removeRow(this)"><i class="bi bi-trash"></i></button>
+                        </td>
+                    </tr>
+                </tbody>
+                <tfoot class="table-light">
+                    <tr>
+                        <td colspan="3" class="text-end fw-bold">Tổng giá trị phiếu nhập kho:</td>
+                        <td class="text-end fw-bold text-danger fs-6" id="totalReceiptAmount">0 ₫</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center">
+            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill" onclick="addRow()">
+                <i class="bi bi-plus-circle me-1"></i> Thêm dòng sản phẩm
+            </button>
+            <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
+                <i class="bi bi-check-circle me-1"></i> Xác Nhận Nhập Kho
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+    function calcTotals() {
+        let total = 0;
+        let rows = document.querySelectorAll('#itemsBody tr');
+        rows.forEach(r => {
+            let qty = parseFloat(r.querySelector('.qty-input')?.value) || 0;
+            let cost = parseFloat(r.querySelector('.cost-input')?.value) || 0;
+            let sub = qty * cost;
+            total += sub;
+            let cell = r.querySelector('.subtotal-cell');
+            if (cell) cell.innerText = sub.toLocaleString('vi-VN') + ' ₫';
+        });
+        document.getElementById('totalReceiptAmount').innerText = total.toLocaleString('vi-VN') + ' ₫';
+    }
+
+    function removeRow(btn) {
+        let rows = document.querySelectorAll('#itemsBody tr');
+        if (rows.length > 1) {
+            btn.closest('tr').remove();
+            calcTotals();
+        } else {
+            alert('Phiếu nhập cần có ít nhất 1 dòng sản phẩm!');
+        }
+    }
+
+    function addRow() {
+        let firstRow = document.querySelector('#itemsBody tr');
+        let newRow = firstRow.cloneNode(true);
+        newRow.querySelector('.qty-input').value = '5';
+        document.getElementById('itemsBody').appendChild(newRow);
+        calcTotals();
+    }
+
+    document.addEventListener('DOMContentLoaded', calcTotals);
+</script>

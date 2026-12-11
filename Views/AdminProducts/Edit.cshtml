@@ -1,0 +1,164 @@
+@model QLDT_DT.Models.Product
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Chỉnh Sửa Thông Tin Sản Phẩm: " + Model.Name;
+    var categories = ViewBag.Categories as List<QLDT_DT.Models.Category> ?? new List<QLDT_DT.Models.Category>();
+    var brands = ViewBag.Brands as List<QLDT_DT.Models.Brand> ?? new List<QLDT_DT.Models.Brand>();
+}
+
+<div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom">
+        <div>
+            <h5 class="fw-bold text-dark mb-0"><i class="bi bi-pencil-square text-primary me-2"></i> Chỉnh Sửa Sản Phẩm: @Model.Name</h5>
+            <span class="text-secondary small">Mã SKU: <code>@Model.SKU</code></span>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Quay lại danh sách</a>
+    </div>
+
+    <form asp-action="Edit" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="CreatedAt" />
+        <input type="hidden" asp-for="Slug" />
+        <input type="hidden" asp-for="SourceUrl" />
+        <input type="hidden" asp-for="BundleProductIds" />
+
+        <div class="row g-3">
+            <div class="col-12"><h6 class="fw-bold text-primary mb-0 border-bottom pb-2">1. Thông Tin Cơ Bản</h6></div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Tên thiết bị <span class="text-danger">*</span></label>
+                <input asp-for="Name" class="form-control" required />
+                <span asp-validation-for="Name" class="text-danger small"></span>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Mã SKU</label>
+                <input asp-for="SKU" class="form-control" required />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Màu sắc</label>
+                <input asp-for="Color" class="form-control" />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Danh mục</label>
+                <select asp-for="CategoryId" class="form-select">
+                    @foreach (var c in categories)
+                    {
+                        <option value="@c.Id" selected="@(Model.CategoryId == c.Id)">@c.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Thương hiệu</label>
+                <select asp-for="BrandId" class="form-select">
+                    @foreach (var b in brands)
+                    {
+                        <option value="@b.Id" selected="@(Model.BrandId == b.Id)">@b.Name</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-12 mt-4"><h6 class="fw-bold text-primary mb-0 border-bottom pb-2">2. Giá & Tồn Kho</h6></div>
+
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Giá bán niêm yết (VNĐ) <span class="text-danger">*</span></label>
+                <input asp-for="SalePrice" type="number" class="form-control" required />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Giá gốc trước giảm</label>
+                <input asp-for="OriginalPrice" type="number" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Giá vốn nhập kho</label>
+                <input asp-for="CostPrice" type="number" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Số lượng tồn kho</label>
+                <input asp-for="StockQuantity" type="number" class="form-control" required />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold text-secondary">Bảo hành (tháng)</label>
+                <input asp-for="WarrantyMonths" type="number" class="form-control" />
+            </div>
+            <div class="col-md-8">
+                <label class="form-label small fw-semibold text-secondary">URL hình ảnh</label>
+                <input asp-for="ImageUrl" class="form-control" />
+            </div>
+
+            <div class="col-12 mt-4"><h6 class="fw-bold text-primary mb-0 border-bottom pb-2">3. Thông Số Kỹ Thuật Chi Tiết (MISA/Suno)</h6></div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Màn hình</label>
+                <input asp-for="Screen" class="form-control" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">CPU</label>
+                <input asp-for="CPU" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">RAM</label>
+                <input asp-for="RAM" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-secondary">Bộ nhớ trong</label>
+                <input asp-for="Storage" class="form-control" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Camera</label>
+                <input asp-for="Camera" class="form-control" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Pin &amp; Sạc</label>
+                <input asp-for="Battery" class="form-control" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">Kích thước &amp; Khối lượng</label>
+                <input asp-for="Dimensions" class="form-control" placeholder="VD: 161.5 x 76.8 x 6.9 mm | 179g" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold text-secondary">URL Ảnh Sơ Đồ Cấu Tạo (Anatomy)</label>
+                <input asp-for="AnatomyImageUrl" class="form-control" placeholder="https://..." />
+            </div>
+            <div class="col-12">
+                <label class="form-label small fw-semibold text-secondary">Danh sách URL ảnh xoay 360° (JSON array)</label>
+                <textarea asp-for="Gallery360Images" class="form-control font-monospace small" rows="2"></textarea>
+            </div>
+            <div class="col-12">
+                <label class="form-label small fw-semibold text-secondary">Hiệu năng chi tiết (ngăn cách bởi dấu |)</label>
+                <textarea asp-for="PerformanceSpecs" class="form-control small" rows="2"></textarea>
+            </div>
+            <div class="col-12">
+                <label class="form-label small fw-semibold text-secondary">Mô tả ngắn</label>
+                <textarea asp-for="ShortDescription" class="form-control" rows="2"></textarea>
+            </div>
+            <div class="col-12">
+                <label class="form-label small fw-semibold text-secondary">Mô tả chi tiết</label>
+                <textarea asp-for="FullDescription" class="form-control" rows="4"></textarea>
+            </div>
+
+            <div class="col-12 d-flex gap-4 mt-3">
+                <div class="form-check">
+                    <input asp-for="IsFeatured" class="form-check-input" type="checkbox" id="isFeatured" />
+                    <label class="form-check-label small fw-semibold" for="isFeatured">Sản phẩm nổi bật</label>
+                </div>
+                <div class="form-check">
+                    <input asp-for="IsNew" class="form-check-input" type="checkbox" id="isNew" />
+                    <label class="form-check-label small fw-semibold" for="isNew">Hàng mới về</label>
+                </div>
+                <div class="form-check">
+                    <input asp-for="IsActive" class="form-check-input" type="checkbox" id="isActive" />
+                    <label class="form-check-label small fw-semibold" for="isActive">Kích hoạt kinh doanh</label>
+                </div>
+            </div>
+
+            <div class="col-12 mt-4 text-end">
+                <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4 me-2">Hủy</a>
+                <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
+                    <i class="bi bi-save me-1"></i> Cập Nhật Sản Phẩm
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
